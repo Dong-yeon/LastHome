@@ -1,0 +1,7 @@
+# Godot
+.godot/
+*.import
+
+# Python
+__pycache__/
+*.pyc

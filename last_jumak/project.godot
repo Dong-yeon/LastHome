@@ -1,0 +1,6 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="마지막 주막 (프로토타입)"
+config/features=PackedStringArray("4.3")
