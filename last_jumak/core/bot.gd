@@ -34,8 +34,7 @@ static func make_plan(s: RunState, b: Dictionary = SKILLED) -> Dictionary:
 		ready = ready.slice(c.party_size)
 		var cost: float = p.size() * c.supply
 		for h in p:
-			if h.merc:
-				cost += c.merc_wage
+			cost += c.merc_wage if h.merc else c.base_wage
 		if gold - cost < -c.debt_limit * b.depart_debt:
 			break
 		gold -= cost

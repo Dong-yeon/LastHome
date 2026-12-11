@@ -20,15 +20,15 @@ const CFG := {
 	"retreat_info_floor": 0.75, "retreat_refund": 0.5,
 	"info_per_run": 34,
 	# 나그네 (가정값: 프로토타입에서 확인)
-	"stat_total": 40.0, "stat_min": 4.0, "merc_share": 0.25, "merc_str_bonus": 2.0,
+	"stat_total": 40.0, "stat_min": 4.0, "merc_share": 0.25, "merc_str_bonus": 5.0,  # 용병 힘 보정 12/11 확정
 	"tier_high": 12.0, "tier_low": 7.0,
 	# 고단함·부상
 	"fatigue_per_day": 25.0, "fatigue_injury": 15.0, "fatigue_dying": 30.0,
 	"fatigue_rest": 20.0, "fatigue_leave": 100.0, "fatigue_unpaid": 5.0,
 	"injury_days": 2, "dying_days": 5,
-	# 경제 (12/8 확정 + 시트 가정값)
+	# 경제 (12/8·12/11 확정). 급료는 출발마다: 나그네 4, 용병 10
 	"start_gold": 100.0, "start_heroes": 4, "door_per_day": 3, "hire_cost": 20.0,
-	"board": 3.0, "merc_wage": 15.0, "supply": 5.0,
+	"board": 3.0, "supply": 5.0, "base_wage": 4.0, "merc_wage": 10.0,
 	"gold_per_survivor": 20.0, "ring_gold_mult": [1.0, 1.5, 2.0], "pacified_gold_mult": 0.6,
 	"debt_limit": 150.0, "debt_deadline": 3,
 	"roster_cap": 16, "max_parties": 3, "party_size": 4,

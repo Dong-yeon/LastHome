@@ -86,8 +86,7 @@ func advance(plan: Dictionary) -> void:
 			party.append(find_hero(id))
 		var wage := 0.0
 		for h in party:
-			if h.merc:
-				wage += c.merc_wage
+			wage += c.merc_wage if h.merc else c.base_wage
 		gold -= party.size() * c.supply + wage
 		ledger["보급품"] += party.size() * c.supply
 		ledger["급료"] += wage
