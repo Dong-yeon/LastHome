@@ -1,4 +1,5 @@
 """마지막 주막 — 1막 몬테카를로 시뮬레이터 (v0.4, 12/8 확정값: 설화 속 약점+준비물, 어둠 틈, 파산 분석)
+(12/11: 모든 나그네 출발 급료 4, 용병 급료 10·힘 보정 +5 확정 반영)
 
 기획서 v2 판정 공식 / 밸런스 시트 값을 그대로 쓰고,
 문서에 아직 없는 규칙은 CONFIG에 '가정'으로 표시했다.
@@ -24,16 +25,17 @@ CONFIG = {
     "stat_total": 40, "stat_min": 4,
     "growth_per_success": 0.15,      # 가정: 성공한 능력치 +0.15
     "growth_cap": 15,                # 가정: 1인 성장 총량
-    "merc_share": 0.25, "merc_str_bonus": 2,
+    "merc_share": 0.25, "merc_str_bonus": 5,   # 12/11 확정 (처음 +2)
     # ── 난이도 (가정: 1일 파티 전원 생존 1겹≈84%·2겹≈75%·3겹≈60%로 보정) ──
     "ring_difficulty": [7, 8, 9], "boss_mult": 1.25, "boss_events": 3,
     # ── 부상·고단함 (미결) ──
     "injury_days": 2, "dying_days": 5,
     "fatigue_per_day": 25, "fatigue_injury": 15, "fatigue_dying": 30,
     "fatigue_rest": 20, "fatigue_leave": 100, "fatigue_unpaid": 5,
-    # ── 경제 (시트 「30일 사람 경제」, 미결) ──
+    # ── 경제 (시트 「30일 사람 경제」, 12/11 확정) ──
     "start_gold": 100, "start_heroes": 4, "door_per_day": 3,
-    "hire_cost": 20, "board": 3, "merc_wage": 15, "supply": 5,
+    "hire_cost": 20, "board": 3, "supply": 5,
+    "base_wage": 4, "merc_wage": 10,   # 출발마다 급료: 나그네 4, 용병 10 (처음 용병만 15)
     "gold_per_survivor": 20, "ring_gold_mult": [1.0, 1.5, 2.0],
     "pacified_gold_mult": 0.6,
     "debt_limit": 200, "debt_deadline": 3,
@@ -409,7 +411,7 @@ def simulate(c, bot, seed):
             if len(p) < min(bot["party_min"], len(run.heroes)):
                 break
             ready = ready[c["party_size"]:]
-            cost = len(p) * c["supply"] + sum(c["merc_wage"] for h in p if h.merc)
+            cost = len(p) * c["supply"] + sum(c["merc_wage"] if h.merc else c["base_wage"] for h in p)
             if run.gold - cost < -c["debt_limit"] * bot.get("depart_debt", 0.5):
                 break
             run.gold -= cost
