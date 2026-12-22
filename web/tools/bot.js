@@ -5,6 +5,7 @@ const {J, seeded} = require('./load.js'), {play} = require('./player.js');
 
 const N = +process.argv[2] || 100;
 const rows = [];
+rows.push(['챕터 1 · 둔갑 안 씀', 'ch1', {policy: 'none', start: 0}], ['챕터 1 · 토끼 씀', 'ch1', {policy: 'start', start: 0}]);
 for (const m of ['short', 'long']) {
   const n = J.MODES[m].n;
   rows.push([`${n} · 둔갑 안 씀`, m, {policy: 'none'}]);

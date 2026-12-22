@@ -8,8 +8,8 @@ const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘�
 };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
-let G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'long'), runs = store.get('runs', []);
-if (!J.MODES[modeId]) modeId = 'long';
+let G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'ch1'), runs = store.get('runs', []);
+if (!J.MODES[modeId]) modeId = 'ch1';
 
 function start() { G = J.game = J.newGame(modeId); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
 
@@ -21,8 +21,9 @@ function sync() {
   const f = G.fox;
   document.querySelectorAll('#forms button').forEach(b => {
     const k = b.dataset.k, spell = k === 'spell', known = spell ? G.spell : G.learned.includes(k);
+    const locked = spell ? G.mode.noSpell : G.mode.forms && !G.mode.forms.includes(k);
     b.disabled = !known; b.classList.toggle('on', f.form === k); b.setAttribute('aria-pressed', f.form === k);
-    b.lastChild.textContent = !known ? '아직 못 배움' : spell ? (G.spellCd > 0 ? `${Math.ceil(G.spellCd)}초 뒤` : `기운 ${G.sp.cost}`) : f.form === k ? '누르면 풀기' : J.PART[k].t;
+    b.lastChild.textContent = locked ? '잠김' : !known ? '아직 못 배움' : spell ? (G.spellCd > 0 ? `${Math.ceil(G.spellCd)}초 뒤` : `기운 ${G.sp.cost}`) : f.form === k ? '누르면 풀기' : J.PART[k].t;
   });
 }
 
@@ -37,9 +38,13 @@ function renderPick() {
       b.setAttribute('aria-pressed', id === modeId); return b;
     })));
   }
+  if (c.loadout) box.append(el('div', {className: 'slots'}, ...[0, 1, 2, 3].map(i => {
+    const k = G.mode.forms[i];
+    return el('div', {className: 'slot' + (k ? ' open' : '')}, el('kbd', {textContent: i + 1}), el('b', {textContent: k ? J.PART[k].n : '잠김'}), el('small', {textContent: k ? J.PART[k].t : '다음 챕터'}));
+  })));
   c.cards.forEach((u, i) => box.append(el('button', {className: 'bt card', type: 'button', onclick: () => pick(i)},
     el('b', {textContent: `${i + 1}. ${u.n}${u.max > 1 ? ` (${G.got[u.id] || 0}/${u.max})` : ''}`}), el('small', {textContent: u.d}))));
-  box.append(el('p', {className: 'small', textContent: c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
+  box.append(el('p', {className: 'small', textContent: c.loadout ? '챕터 1은 토끼 칸만 열려 있고, 토끼만으로 끝까지 갈 수 있다. 1을 누르거나 눌러서 들어간다.' : c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
 }
 function pick(i) { if (J.choose(G, i)) sync(); }
 

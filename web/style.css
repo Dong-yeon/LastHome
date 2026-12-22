@@ -18,6 +18,9 @@ canvas{width:100%;aspect-ratio:1;display:block;border:2px solid var(--ink);borde
 .cover dl{width:min(100%,480px);text-align:left}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .modes{justify-content:center}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,440px)}
+.slot{border:2px dashed #9aa8b8;border-radius:6px;padding:6px;color:#9aa8b8}.slot.open{border:2px solid var(--acc);color:#fff}
+.slot b,.slot small{display:block}.slot small{font-size:13px}.slot kbd{color:inherit}
 .bt{font:inherit;min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:6px;cursor:pointer}
 .bt b,.bt small{display:block}.bt small{font-size:14px;line-height:1.35}
 .bt.on,.cover .bt.on{background:var(--acc);color:#16202c}

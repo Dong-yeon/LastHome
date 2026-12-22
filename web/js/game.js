@@ -20,7 +20,8 @@ J.newGame = (modeId, rnd = Math.random) => {
   };
   G.plan = J.makePlan(G, 1, false);
   planExits(G);
-  G.choice = {title: '어떤 둔갑으로 시작할까?', start: true, cards: J.FORMS.map(J.startCard)};
+  const forms = G.mode.forms || J.FORMS;
+  G.choice = {title: G.mode.forms ? `${G.mode.n} · 장착하고 들어가기` : '어떤 둔갑으로 시작할까?', start: true, loadout: !!G.mode.forms, cards: forms.map(J.startCard)};
   return G;
 };
 

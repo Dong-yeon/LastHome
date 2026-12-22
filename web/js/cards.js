@@ -30,14 +30,14 @@ J.spellCard = () => ({id: 'L_spell', k: 'spell', n: '도술 배우기: ' + J.SPE
   d: `4번(또는 Q): 근처 센 적 셋을 힘없는 생쥐로 바꾼다. 기운 ${J.SPELL.cost}, 다시 쓰기 ${J.SPELL.cd}초`, max: 1,
   f: G => { G.spell = true; J.say(G, `${J.SPELL.name} 도술을 배웠다! (4번 또는 Q)`); }});
 
-const usable = (G, u) => (G.got[u.id] || 0) < u.max && (!u.isNew || G.mode.newCards) &&
+const usable = (G, u) => (!G.mode.forms || u.k === 'all' || G.mode.forms.includes(u.k)) && (G.got[u.id] || 0) < u.max && (!u.isNew || G.mode.newCards) &&
   (u.k === 'all' || G.learned.includes(u.k) || (u.k === 'spell' && G.spell));
 
 // 못 배운 도술과 둔갑이 있으면 한 장씩은 반드시 넣는다.
 J.drawCards = G => {
   const take = a => a.splice(Math.floor(G.rnd() * a.length), 1)[0];
-  const learn = J.FORMS.filter(k => !G.learned.includes(k)).map(J.learnCard), c = [];
-  if (!G.spell && G.lv >= 3) c.push(J.spellCard());
+  const learn = (G.mode.forms || J.FORMS).filter(k => !G.learned.includes(k)).map(J.learnCard), c = [];
+  if (!G.spell && !G.mode.noSpell && G.lv >= 3) c.push(J.spellCard());
   if (learn.length) c.push(take(learn));
   const rest = [...learn, ...J.CARDS.filter(u => usable(G, u))];
   while (c.length < 3 && rest.length) c.push(take(rest));

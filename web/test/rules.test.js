@@ -38,3 +38,12 @@ test('3구간 판에는 새 카드도 갈림길도 없다', () => {
   const news = new Set(J.CARDS.filter(c => c.isNew).map(c => c.n));
   for (let s = 1; s <= 6; s++) { const G = play('short', {rnd: seeded(s)}); assert(!G.picks.some(p => news.has(p))); assert.equal(G.paths.length, 0); }
 });
+test('챕터 1: 토끼만, 도술 없음', () => {
+  const G = J.newGame('ch1', seeded(3));
+  assert.deepEqual(G.choice.cards.map(c => c.k), ['rabbit']);
+  for (let s = 1; s <= 6; s++) {
+    const g = play('ch1', {rnd: seeded(s), start: 0, policy: 'start'});
+    assert(!g.picks.some(p => /호랑이|곰|도술|둔갑 씌우기/.test(p)), g.picks.join());
+    assert.deepEqual(g.learned, ['rabbit']); assert(!g.spell);
+  }
+});

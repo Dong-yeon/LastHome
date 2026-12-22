@@ -55,6 +55,9 @@ J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
 
 // hpUp·rateUp: 구간마다 적 체력·나오는 빈도가 느는 몫
 J.MODES = {
+  // 챕터 1 (12/22 사용자): 장착 칸 넷 중 토끼 칸만 열림, 토끼만으로 다 깰 수 있어야 한다. 도술 없음.
+  // 다른 둔갑은 판 안 레벨업으로도 열리지 않는다. 언제 여는지는 설계 중
+  ch1: {n: '챕터 1', d: '토끼만 장착', floors: 3, hpUp: .25, rateUp: .1, newCards: true, forms: ['rabbit'], noSpell: true},
   // 12/15 '둔갑 씌우기 도술 3층 시험판'과 규칙·수치가 같다. test/parity.test.js가 지킨다.
   short: {n: '3구간 판', d: '12/15 시험판 그대로', floors: 3, hpUp: .4, rateUp: .15},
   // 설계서 v0의 P1 제안을 넣은 판.
