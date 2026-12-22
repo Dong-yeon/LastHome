@@ -16,7 +16,7 @@ function map(G) {
   g.stroke();
   g.fillStyle = '#8a5a34'; g.strokeStyle = '#5e3b20'; g.lineWidth = 3;
   for (const w of M.walls) { g.fillRect(w.x, w.y, w.w, w.h); g.strokeRect(w.x, w.y, w.w, w.h); }
-  g.fillStyle = INK; label('열린 틈', M.ledge.x + 80, 985, 18);
+  if (M.ledge) { g.fillStyle = INK; label('열린 틈', M.ledge.x + 80, 985, 18); }
   if (G.bar > 0) {
     const b = M.bar;
     g.fillStyle = '#c08a4a'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#5e3b20';
@@ -33,7 +33,7 @@ function exits(G) {
     for (let i = 0; i < 4; i++) g.fillRect(o.x - 50 + i * 6, o.y - 30 + i * 15, 100 - i * 12, 13);
     g.fillStyle = INK;
     const wait = `${Math.ceil(J.CLEAR - G.t)}초 뒤`;
-    if (!o.path) { label(G.open ? '출구 열림' : `출구 ${wait}`, o.x, o.y + 50, 20); continue; }
+    if (!o.path) { label(G.open ? '출구 열림' : G.mode.rooms ? `문: 남은 물결 ${J.MAP.waves.length - G.wave}` : `출구 ${wait}`, o.x, o.y + 50, 20); continue; }
     label(`${o.path === 'hard' ? '험한 길' : '쉬는 길'}${G.open ? '' : ' · ' + wait}`, o.x, o.y + 50, 20);
     sign(o.x, o.y + 72, o);
   }
@@ -72,6 +72,7 @@ function enemy(e) {
   if (e.charm > 0) { circle(e.x, e.y, s.r + 9); g.strokeStyle = '#9b59d0'; g.lineWidth = 4; g.stroke(); }
   if (s.dmg >= 2 && !(e.charm > 0)) { circle(e.x, e.y, s.r + 6); g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([7, 4]); g.stroke(); g.setLineDash([]); }   // 2 이상 아픈 적
   g.lineWidth = 3; g.strokeStyle = INK; g.fillStyle = e.hit > 0 ? RED : s.col;
+  if (e.st > 0) g.globalAlpha = .45;
   if (e.k === 'blob') {
     g.beginPath(); g.ellipse(e.x, e.y + 2, s.r + 3, s.r - 2, 0, 0, 7); g.fill(); g.stroke();
     dot(e.x - 5, e.y - 2, 3, '#fff'); dot(e.x + 5, e.y - 2, 3, '#fff');
@@ -86,6 +87,7 @@ function enemy(e) {
     circle(e.x, e.y, s.r); g.fill(); g.strokeStyle = e.k === 'mouse' ? INK : RED; g.stroke();
     g.fillStyle = INK; label(s.c, e.x, e.y + 1, s.r);
   }
+  g.globalAlpha = 1;
 }
 
 function fox(G) {
@@ -136,7 +138,7 @@ function hud(G) {
   g.fillStyle = INK; g.fillRect(19 + 15 * need - 1, 46, 2, 20); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(19, 50, 15 * G.kmax, 12);
   g.textAlign = 'left'; label(f.form ? '둔갑 중: 기운이 준다' : f.ki < need ? '기운 모으는 중' : '둔갑 가능', 28 + 15 * G.kmax, 57, 16);
   if (f.form === 'bear') label(`모은 힘 ${f.store}/6`, 19, 82, 18);
-  g.textAlign = 'right'; label(`${G.floor}/${G.mode.floors}구간 ${J.fmt(G.t)}`, W - 20, 30, 24);
+  g.textAlign = 'right'; label(`${G.floor}/${G.mode.floors}${G.mode.rooms ? '번째 방' : '구간'} ${J.fmt(G.t)}`, W - 20, 30, 24);
   label(`레벨 ${G.lv}`, W - 20, 58, 18);
   const form = f.form || 'fox';
   G.spells.forEach((s, i) => { const S = J.SPELLS[s.id], best = S.best === form;
@@ -145,7 +147,7 @@ function hud(G) {
   if (G.banner > 0 && G.floor === 1) {
     g.globalAlpha = Math.min(1, G.banner); g.fillStyle = 'rgba(22,32,44,.85)'; g.fillRect(60, 770, W - 120, 100); g.fillStyle = '#fff';
     label('술불은 저절로 나간다. 둔갑하면 술불이 바뀐다', W / 2, 802, 28);
-    label(G.mode.fork ? '1분 버티면 위쪽에 출구 둘이 열린다. 팻말을 보고 고른다' : '1분 버티면 위쪽에 출구가 열린다', W / 2, 842, 22, TEXT); g.globalAlpha = 1;
+    label(G.mode.rooms ? `적을 모두 쓰러뜨리면 위쪽 문이 열린다${G.still ? ' · 멈춰 있을 때만 쏜다' : ''}` : G.mode.fork ? '1분 버티면 위쪽에 출구 둘이 열린다. 팻말을 보고 고른다' : '1분 버티면 위쪽에 출구가 열린다', W / 2, 842, 22, TEXT); g.globalAlpha = 1;
   }
   G.msg.slice(0, 3).forEach((m, i) => {
     g.globalAlpha = Math.min(1, m.life); g.font = `24px ${HEAD}`;
@@ -166,7 +168,10 @@ J.draw = (ctx, G, paused) => {
   for (const o of G.fx) { g.globalAlpha = Math.min(1, o.t * 3); g.strokeStyle = o.c; g.lineWidth = 5; circle(o.x, o.y, o.r); g.stroke(); g.globalAlpha = 1; }
   for (const d of G.drops) { g.globalAlpha = .7; g.strokeStyle = '#3b7dd8'; g.lineWidth = 3; g.setLineDash([6, 5]); circle(d.x, d.y, d.r * (1 + d.t)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   for (const p of G.pend) { g.strokeStyle = '#4f8a3c'; g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(p.x + (i - 1) * 14, p.y + 8, 12, 3.6 + Math.sin(G.t * 30 + i) * .3, 5.8 + Math.sin(G.t * 30 + i) * .3); g.stroke(); } }
-  warnings(G); G.en.forEach(enemy);
+  warnings(G);
+  for (const e of G.en) if (e.aim > 0) { g.globalAlpha = .6; g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.ax, e.ay); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  G.en.forEach(enemy);
+  for (const b of G.eb) dot(b.x, b.y, 7, '#6b8f3a', INK, 2);
   for (const s of G.shots) dot(s.x, s.y, s.r, '#e8902a');
   if (f.form === 'bear') for (let o = 0; o < G.up.orb; o++) { const a = f.orb + o * 6.283 / G.up.orb, r = J.radius(G) + 40; dot(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 11, '#e8902a', '#b8501a'); }
   fox(G);

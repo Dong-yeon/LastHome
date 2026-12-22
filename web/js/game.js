@@ -5,9 +5,11 @@ const copy = o => JSON.parse(JSON.stringify(o));
 
 J.say = (G, t) => { G.msg.unshift({t, life: 3.5}); };
 
-J.newGame = (modeId, rnd = Math.random) => {
+J.newGame = (modeId, rnd = Math.random, opt = {}) => {
+  const mode = J.MODES[modeId];
+  J.useMap(mode.rooms ? J.ROOMS[0] : J.FIELD);
   const G = {
-    modeId, mode: J.MODES[modeId], rnd, input: {x: 0, y: 0},
+    modeId, mode, rnd, still: !!(mode.rooms && opt.still), eb: [], wave: 0, waveT: 0, input: {x: 0, y: 0},
     t: 0, total: 0, floor: 1, over: false, win: false, cause: null,
     fox: {...J.MAP.start, hp: 5, max: 5, inv: 0, fx: 0, fy: -1, form: null, dive: 0, held: 0, swap: 0, dash: 0, store: 0, orb: 0, ki: J.KI.max},
     xp: 0, lv: 1, learned: [], got: {}, picks: [], start: null, choice: null, queue: [],
@@ -37,14 +39,15 @@ function planExits(G) {
 
 function leave(G, exit) {
   if (G.floor >= G.mode.floors) { J.end(G, true); return; }
-  const f = G.fox, heal = exit.path === 'rest' ? J.FORK.restHeal : exit.path === 'hard' ? J.FORK.hardHeal : 1;
+  const f = G.fox, heal = G.mode.rooms ? 0 : exit.path === 'rest' ? J.FORK.restHeal : exit.path === 'hard' ? J.FORK.hardHeal : 1;
   G.floor++;
   Object.assign(G, {t: 0, en: [], shots: [], warns: [], bar: J.MAP.barHp, barAt: 0, open: false, spawnCd: 2, nextEv: J.EVENT.first,
     evFloor: 0, hardN: 0, low: null, banner: 3, plan: exit.plan || G.plan});
+  if (G.mode.rooms) { J.useMap(J.ROOMS[G.floor - 1]); G.wave = 0; G.waveT = 0; G.eb = []; G.bar = 0; }
   Object.assign(f, J.MAP.start, {hp: Math.min(f.max, f.hp + heal), store: 0});
   planExits(G);
   if (exit.path) G.paths.push(exit.path);
-  J.say(G, `${G.floor}구간. 적이 더 단단해졌다.${heal ? ` 체력 ${heal} 회복.` : ''}`);
+  J.say(G, G.mode.rooms ? `${G.floor}번째 방: ${J.ROOMS[G.floor - 1].n}` : `${G.floor}구간. 적이 더 단단해졌다.${heal ? ` 체력 ${heal} 회복.` : ''}`);
   if (exit.path === 'hard') J.offer(G, '험한 길의 몫! 카드 한 장 더');
 }
 
@@ -64,8 +67,8 @@ J.step = (G, dt) => {
   }
   if (!G.low && f.y < 890) G.low = f.x < 400 ? '왼쪽 틈' : '나무 막이';
 
-  J.stepEvents(G, dt);
-  J.stepSpawn(G, dt);
+  if (G.mode.rooms) J.stepRoom(G, dt);
+  else { J.stepEvents(G, dt); J.stepSpawn(G, dt); }
   J.stepKi(G, dt);
   J.stepFire(G, dt);
   J.stepDive(G, dt);
@@ -80,7 +83,7 @@ J.step = (G, dt) => {
   G.msg = G.msg.filter(m => m.life > 0);
 
   if (G.over) return;
-  if (G.t >= J.CLEAR && !G.open) { G.open = true; J.say(G, G.exits.length > 1 ? '출구가 둘 열렸다. 하나를 고른다.' : '출구가 열렸다.'); }
+  if (G.mode.rooms ? J.roomClear(G) && !G.open : G.t >= J.CLEAR && !G.open) { G.open = true; J.say(G, G.exits.length > 1 ? '출구가 둘 열렸다. 하나를 고른다.' : '출구가 열렸다.'); }
   if (G.open) { const exit = G.exits.find(o => J.dist(f, o) < 40); if (exit) leave(G, exit); }
 };
 

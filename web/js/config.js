@@ -14,6 +14,22 @@ J.MAP = {
   restExit: {x: 380, y: 150}, hardExit: {x: 820, y: 150},
 };
 
+// 벌판 지도를 기억해 두고, 방 판에서는 J.MAP 내용을 방으로 바꿔 끼운다 (그림·부딪힘이 J.MAP을 본다)
+J.FIELD = JSON.parse(JSON.stringify(J.MAP));
+J.useMap = m => { for (const k of Object.keys(J.MAP)) delete J.MAP[k]; Object.assign(J.MAP, JSON.parse(JSON.stringify(m))); };
+
+// 방 깨기 (12/22 사용자: 방을 하나씩 깨는 쪽도 보자. 방 구성은 제안, 수치 시험값)
+// 방 하나 = 기둥 + 적 물결. 물결의 적을 다 쓰러뜨리거나 14초가 지나면 다음 물결. 마지막 물결까지 다 쓰러뜨리면 위쪽 문이 열린다.
+const room = (walls, waves, n) => ({n, w: 720, h: 1000, walls, ledge: null, bar: {x: -999, y: -999, w: 0, h: 0}, barHp: 0,
+  start: {x: 360, y: 900}, exit: {x: 360, y: 60}, waves});
+const P = (x, y) => ({x: x - 40, y: y - 40, w: 80, h: 80});
+J.ROOMS = [
+  room([], [[['blob', 6], ['spit', 2]], [['ghost', 4], ['blob', 3]]], '들머리 (트인 방)'),
+  room([P(200, 380), P(520, 380), P(200, 640), P(520, 640)], [[['spit', 4], ['ghost', 3]], [['shell', 2], ['spit', 2], ['rab', 3]]], '기둥 방 (가시뿜이 많음)'),
+  room([P(360, 520)], [[['blob', 8], ['shell', 2]], [['blob', 6], ['spit', 3], ['tig', 1]], [['rab', 6], ['shell', 2]]], '떼 방 (물결 셋)'),
+];
+J.WAVE_MAX = 14;
+
 J.CLEAR = 60;            // 버티는 시간(초)
 J.EVENT = {first: 15, every: 14, warn: 1.8};
 J.KI = {max: 10, regen: .8, need: 3};
@@ -28,7 +44,7 @@ J.FIRE = {
 };
 J.SPELL = {cost: 4, cd: 6, rng: 280, n: 3, name: '둔갑 씌우기'};
 J.XP_NEED = [0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150];
-J.XP = {blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
+J.XP = {spit: 2, blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
 
 J.PART = {
   rabbit: {n: '토끼 뒷다리', t: '스피드', col: '#f5f1ea', fire: '잔 술불 빠른 연사', d: '빠른 발, 잔 술불 연사, 빠르게 빠져나가기'},
@@ -38,6 +54,7 @@ J.PART = {
 };
 
 J.MOB = {
+  spit: {n: '가시뿜이', hp: 4, sp: 45, r: 17, col: '#6b8f3a', dmg: 1, c: '가', shoot: {every: 2.4, wind: .7, sp: 240}},   // 방 판 (제안)
   mouse: {n: '생쥐', hp: 1, sp: 40, r: 10, col: '#c9b8a6', dmg: 0, c: '쥐'},
   run: {n: '돌진이', hp: 5, sp: 70, r: 16, col: '#c0563a', dmg: 1, c: '돌'},
   blob: {n: '몽글이', hp: 3, sp: 70, r: 17, col: '#4a4458', dmg: 1},
@@ -65,6 +82,8 @@ J.MODES = {
   // 챕터 2 (제안 12/22): 닭과 해금 순서는 설계서 v1의 제안. 닭 도술은 미정이라 도술은 챕터 1과 같다
   ch2: {n: '챕터 2 (제안)', d: '토끼 + 닭', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true,
     spells: ['rain', 'charm'], mix: 'quick', events: ['ring', 'line'], rabWarn: true},
+  rm1: {n: '방 깨기 · 토끼', d: '방 셋 (제안)', floors: 3, hpUp: .3, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
+  rm2: {n: '방 깨기 · 토끼+닭', d: '방 셋 (제안)', floors: 3, hpUp: .3, rateUp: 0, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
   // 12/15 '둔갑 씌우기 도술 3층 시험판'과 규칙·수치가 같다. test/parity.test.js가 지킨다.
   short: {n: '3구간 판', d: '12/15 시험판 그대로', floors: 3, hpUp: .4, rateUp: .15},
   // 설계서 v0의 P1 제안을 넣은 판.

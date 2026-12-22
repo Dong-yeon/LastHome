@@ -86,14 +86,26 @@ J.stepEvents = (G, dt) => {
   G.warns = G.warns.filter(w => w.t > 0);
 };
 
+// 방에서는 기둥에 막히면 옆으로 돌아 나간다 (벌판판은 원래대로 두어 비교 시험이 그대로 맞게).
+function chase(G, e, ux, uy, step, r) {
+  const x0 = e.x, y0 = e.y;
+  move(G, e, ux * step, uy * step, r);
+  if (Math.hypot(e.x - x0, e.y - y0) > step * .5) { e.sl = 0; return; }
+  if (!e.sl) e.sl = G.rnd() < .5 ? 1 : -1;     // 막히면 한쪽을 골라 그쪽으로 끝까지 돈다
+  move(G, e, -uy * e.sl * step, ux * e.sl * step, r);
+}
+
 J.stepEnemies = (G, dt) => {
   const f = G.fox, R = J.radius(G);
   for (const e of G.en) {
     const s = J.MOB[e.k], d = dist(e, f) || 1, v = s.sp * (1 + G.t / 300);
     e.hit -= dt;
-    if (e.charm > 0) J.stepCharm(G, e, dt);
+    if (e.st > 0) e.st -= dt;
+    else if (e.charm > 0) J.stepCharm(G, e, dt);
+    else if (s.shoot && !e.chg && !(e.stun > 0)) J.stepShooter(G, e, dt);
     else if (e.stun > 0) e.stun -= dt;
     else if (e.chg) { e.chg.t -= dt; move(G, e, e.chg.vx * dt, e.chg.vy * dt, s.r); if (e.chg.t <= 0) e.chg = null; }
+    else if (G.mode.rooms) chase(G, e, (f.x - e.x) / d, (f.y - e.y) / d, v * dt, s.r);
     else move(G, e, (f.x - e.x) / d * v * dt, (f.y - e.y) / d * v * dt, s.r);
     move(G, e, e.kb.x * dt, e.kb.y * dt, s.r);
     e.kb.x *= Math.pow(.02, dt); e.kb.y *= Math.pow(.02, dt);
@@ -103,8 +115,9 @@ J.stepEnemies = (G, dt) => {
     const a = G.en[i], b = G.en[k], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy);
     if (!(dd > 0 && dd < 32)) continue;
     const p = (32 - dd) / 2 / dd;
-    if (!blocked(G, a.x - dx * p, a.y - dy * p, 14)) { a.x -= dx * p; a.y -= dy * p; }
-    if (!blocked(G, b.x + dx * p, b.y + dy * p, 14)) { b.x += dx * p; b.y += dy * p; }
+    const ra = G.mode.rooms ? J.MOB[a.k].r : 14, rb = G.mode.rooms ? J.MOB[b.k].r : 14;   // 방: 제 몸 크기로 (기둥에 박히지 않게)
+    if (!blocked(G, a.x - dx * p, a.y - dy * p, ra)) { a.x -= dx * p; a.y -= dy * p; }
+    if (!blocked(G, b.x + dx * p, b.y + dy * p, rb)) { b.x += dx * p; b.y += dy * p; }
   }
 };
 })(globalThis.J);

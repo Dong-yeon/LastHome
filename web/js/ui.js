@@ -8,7 +8,7 @@ const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘�
 };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
-let G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'ch1'), runs = store.get('runs', []);
+let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'ch1'), runs = store.get('runs', []);
 if (!J.MODES[modeId]) modeId = 'ch1';
 
 // 칸 1~4: 챕터 판은 장착한 둔갑 뒤에 잠긴 칸, 다른 판은 둔갑 셋과 둔갑 씌우기
@@ -16,7 +16,7 @@ const slots = () => J.MODES[modeId].forms ? [0, 1, 2, 3].map(i => J.MODES[modeId
 function buildSlots() {
   $('forms').replaceChildren(...slots().map((k, i) => { const b = el('button', {className: 'bt', type: 'button', onclick: () => { act(k); cv.focus({preventScroll: true}); }}, el('b', {textContent: `${i + 1} ${k === 'spell' ? J.SPELL.name : k === 'locked' ? '빈 칸' : J.PART[k].n}`}), el('small')); b.dataset.k = k; return b; }));
 }
-function start() { buildSlots(); G = J.game = J.newGame(modeId); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
+function start() { buildSlots(); G = J.game = J.newGame(modeId, Math.random, {still}); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
 
 // 코어의 상태가 바뀌면 겹쳐 뜨는 화면을 맞춘다.
 function sync() {
@@ -46,6 +46,10 @@ function renderPick() {
   if (c.loadout) box.append(el('div', {className: 'slots'}, ...[0, 1, 2, 3].map(i => {
     const k = G.mode.forms[i];
     return el('div', {className: 'slot' + (k ? ' open' : '')}, el('kbd', {textContent: i + 1}), el('b', {textContent: k ? J.PART[k].n : '잠김'}), el('small', {textContent: k ? J.PART[k].t : '다음 챕터'}));
+  })));
+  if (c.start && G.mode.rooms) box.append(el('div', {className: 'row modes'}, ...[[true, '멈추면 쏜다'], [false, '움직이며 쏜다']].map(([v, n]) => {
+    const b = el('button', {className: 'bt' + (still === v ? ' on' : ''), type: 'button', textContent: n, onclick: () => { still = v; store.set('still', v); start(); }});
+    b.setAttribute('aria-pressed', still === v); return b;
   })));
   c.cards.forEach((u, i) => box.append(el('button', {className: 'bt card', type: 'button', onclick: () => pick(i)},
     el('b', {textContent: `${i + 1}. ${u.n}${u.max > 1 ? ` (${G.got[u.id] || 0}/${u.max})` : ''}`}), el('small', {textContent: u.d}))));

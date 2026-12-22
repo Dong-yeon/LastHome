@@ -63,7 +63,12 @@ function burst(G) {   // 곰 받아치기
   J.say(G, `받아치기! 모은 힘 ${n} → ${dmg}피해, ${k}마리`);
 }
 
-const nearest = (G, rng) => G.en.filter(e => dist(e, G.fox) < rng).sort((a, b) => dist(a, G.fox) - dist(b, G.fox))[0];
+// 방에서는 기둥 너머 적보다 보이는 적을 먼저 노린다 (벌판판은 원래대로).
+const seen = (G, e) => { for (let k = 1; k < 10; k++) { const x = G.fox.x + (e.x - G.fox.x) * k / 10, y = G.fox.y + (e.y - G.fox.y) * k / 10; if (J.blocked(G, x, y, 2)) return false; } return true; };
+const nearest = (G, rng) => {
+  const a = G.en.filter(e => dist(e, G.fox) < rng).sort((a, b) => dist(a, G.fox) - dist(b, G.fox));
+  return G.mode.rooms ? a.find(e => seen(G, e)) || a[0] : a[0];
+};
 function shoot(G, T, a) {
   const f = G.fox;
   G.shots.push({x: f.x, y: f.y, vx: Math.cos(a) * T.sp, vy: Math.sin(a) * T.sp, t: T.life, dmg: T.dmg, r: T.r, pierce: T.pierce, kb: T.kb, heavy: T.heavy, hit: new Set()});
@@ -84,6 +89,7 @@ J.stepFire = (G, dt) => {
     return;
   }
   if (G.fireCd > 0) return;
+  if (G.still && Math.hypot(G.input.x, G.input.y) > .1) return;   // 멈췄을 때만 쏜다 (방 판에서 고를 수 있음)
   const B = J.MAP.bar, bar = {x: B.x + 60, y: 925};
   const tg = nearest(G, T.rng) || (G.bar > 0 && dist(f, bar) < 220 ? bar : null);
   if (!tg) return;
