@@ -1,0 +1,55 @@
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#10161f);--paper:light-dark(#fff,#18212d);--ink:light-dark(#16202c,#e7edf5);--mute:light-dark(#5a6878,#9aa8b8);--acc:#e8902a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:32px}h2{font-size:22px;margin-bottom:10px}.big{font-size:28px}
+header,main,.lo{max-width:1240px;margin:auto;padding-inline:16px}
+header{padding-top:16px}header p{margin:4px 0 0;color:var(--mute)}
+main{padding-block:12px 24px;display:grid;grid-template-columns:minmax(0,min(640px,calc(100vh - 150px))) minmax(300px,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;color:#16202c}
+canvas{width:100%;aspect-ratio:1;display:block;border:2px solid var(--ink);border-radius:6px;background:#fff;touch-action:none}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;background:rgba(22,32,44,.8);color:#fff;text-align:center;padding:16px;border-radius:6px;overflow-y:auto}
+.cover>:first-child{margin-top:auto}.cover>:last-child{margin-bottom:auto}
+.cover p{margin:0}.cover .small{color:#d5dde6}
+.cover .bt{background:#fff;color:#16202c;border-color:#16202c}
+.cover .card{width:min(100%,440px);text-align:left}
+.cover dl{width:min(100%,480px);text-align:left}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.modes{justify-content:center}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,440px)}
+.slot{border:2px dashed #9aa8b8;border-radius:6px;padding:6px;color:#9aa8b8}.slot.open{border:2px solid var(--acc);color:#fff}
+.slot b,.slot small{display:block}.slot small{font-size:13px}.slot kbd{color:inherit}
+.bt{font:inherit;min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:6px;cursor:pointer}
+.bt b,.bt small{display:block}.bt small{font-size:14px;line-height:1.35}
+.bt.on,.cover .bt.on{background:var(--acc);color:#16202c}
+.bt:disabled{opacity:.5;cursor:not-allowed}
+.bt:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+canvas:focus{outline:none}
+#forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+#forms .bt{padding:6px}
+@media(max-width:520px){#forms{grid-template-columns:repeat(2,minmax(0,1fr))}.cover{gap:6px;padding:8px}.cover .big{font-size:22px}.cover .bt{padding:4px 10px;line-height:1.3}}
+aside{display:grid;gap:14px}
+.box{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:14px}
+.small{font-size:14px;color:var(--mute)}
+kbd{border:1px solid var(--mute);border-radius:4px;padding:0 5px;font-size:14px}
+dl{margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:15px}dt{font-weight:700}dd{margin:0}
+summary{cursor:pointer;padding:6px 0}
+#runs{max-height:320px;overflow-y:auto}
+label{display:block;margin:10px 0 4px;font-weight:700}
+textarea{width:100%;font:16px "Gowun Dodum",system-ui,sans-serif;min-height:52px;padding:8px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+.lo{padding-bottom:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+.lo ul{margin:0;padding-left:20px}.lo li{margin:4px 0}
+[hidden]{display:none!important}
+
+/* 방 판 = 휴대폰 세로 화면 (12/22 사용자: 모바일, 멈추면 쏜다) */
+body.phone header p,body.phone .hint{display:none}
+body.phone header h1{font-size:22px}
+body.phone main{grid-template-columns:minmax(0,1fr);justify-items:center;padding-top:8px}
+body.phone main>div{width:min(100%,calc((100dvh - 150px) * 2 / 3));min-width:280px}
+body.phone canvas{aspect-ratio:2/3}
+body.phone #forms{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.phone #forms .bt{min-height:56px;font-size:15px}
+body.phone #forms .bt small{font-size:12px}
+body.phone aside{width:min(100%,640px)}
