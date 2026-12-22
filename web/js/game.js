@@ -20,6 +20,10 @@ J.newGame = (modeId, rnd = Math.random, opt = {}) => {
     // 기록
     low: null, kills: {}, hits: {}, use: {}, swaps: 0, dives: 0, bursts: 0, releases: 0, casts: 0, turned: {}, evs: [], paths: [],
   };
+  G.perm = new Set(opt.perm || []);   // 영구 강화: 넘겨받은 것만 (비교 시험 판은 빈 채로)
+  if (G.perm.has('r1a')) G.up.rs += .15;
+  if (G.perm.has('r1b')) G.D.rabbit *= .8;
+  if (G.perm.has('r2a')) G.F.rabbit.pierce = 1;
   G.plan = J.makePlan(G, 1, false);
   planExits(G);
   const forms = G.mode.forms || J.FORMS;
@@ -90,11 +94,14 @@ J.step = (G, dt) => {
 const fmt = J.fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const list = (o, name, v = x => x) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${name(k)} ${v(n)}`).join(', ') || '없음';
 const hitName = k => J.EV_NAME[k] || J.MOB[k].n;
+// 판이 끝나면 받는 구슬 (방 판만)
+J.permGain = G => G.mode.rooms ? (G.win ? G.mode.floors * J.PERM_GAIN.room + J.PERM_GAIN.win : (G.floor - 1) * J.PERM_GAIN.room) : 0;
 J.record = G => ({
   mode: G.modeId, win: G.win, floor: G.floor, floors: G.mode.floors, time: fmt(G.total), lv: G.lv, start: J.PART[G.start].n, cause: G.cause,
   rows: [
     ['맞은 피해', list(G.hits, hitName)],
     ['고른 카드', G.picks.slice(1).join(' → ') || '없음'],
+    ...(G.perm.size ? [['둔갑 강화', [...G.perm].map(id => Object.values(J.PERM).flat().flatMap(t => t.opts).find(o => o.id === id).n).join(', ')]] : []),
     ...(G.mode.fork ? [['고른 길', G.paths.map(p => p === 'rest' ? '쉬는 길' : '험한 길').join(' → ') || '없음']] : []),
     ['모습별 시간', list(G.use, k => k, n => Math.round(n) + '초')],
     ...(G.mode.spells ? [['도술', G.spells.map(s => `${J.SPELLS[s.id].n} ${s.casts}번 (바꿀 때 ${s.sw})`).join(', ') || '없음']] : []),

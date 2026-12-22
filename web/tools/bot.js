@@ -17,6 +17,8 @@ for (const still of [true, false]) {
   const w = still ? '멈추면 쏨' : '움직이며 쏨';
   rows.push([`방 · 토끼 켜 둠 · ${w}`, 'rm1', {policy: 'start', start: 0, still}], [`방 · 토끼+닭 · 닭 켜 둠 · ${w}`, 'rm2', {policy: 'start', start: 0, form: 'rooster', still}], [`방 · 토끼+닭 · 바꿔 씀 · ${w}`, 'rm2', {policy: 'swap', start: 0, still}]);
 }
+for (const perm of [['r1a', 'r2a', 'r3b'], ['r1b', 'r2b', 'r3a']])
+  rows.push([`방 · 토끼 켜 둠 · 멈추면 쏨 · 강화 ${perm.map(id => J.PERM.rabbit.flatMap(t => t.opts).find(o => o.id === id).n).join('+')}`, 'rm1', {policy: 'start', start: 0, still: true, perm}]);
 if (only) rows = rows.filter(r => r[1].startsWith(only));
 else rows.push(['5구간 판 · 바꿔 씀 · 체력 4 이상이면 험한 길', 'long', {hardHp: 4}], ['5구간 판 · 바꿔 씀 · 늘 험한 길', 'long', {hardHp: 0}]);
 

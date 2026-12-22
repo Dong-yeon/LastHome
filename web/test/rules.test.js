@@ -63,3 +63,15 @@ test('챕터 2: 토끼와 닭이 장착된 채 시작', () => {
   assert.deepEqual(G.learned, ['rabbit', 'rooster']);
   G.fox.ki = 10; J.toggle(G, 'rooster'); J.step(G, 1 / 60); assert.equal(G.dives, 1);
 });
+test('영구 강화: 넘기지 않으면 아무것도 바뀌지 않고, 넘기면 토끼만 바뀐다', () => {
+  const a = J.newGame('rm1', seeded(5)), b = J.newGame('rm1', seeded(5), {perm: ['r1a', 'r1b', 'r2a']});
+  assert.equal(a.perm.size, 0); assert.equal(a.D.rabbit, J.DRAIN.rabbit); assert(!a.F.rabbit.pierce);
+  assert(b.D.rabbit < J.DRAIN.rabbit); assert(b.F.rabbit.pierce); assert.equal(b.F.fox.dmg, a.F.fox.dmg);
+  J.choose(a, 0); J.choose(b, 0); a.fox.ki = b.fox.ki = 10; J.toggle(a, 'rabbit'); J.toggle(b, 'rabbit');
+  assert(J.speed(b) > J.speed(a));
+});
+test('구슬: 방 판에서 깬 방마다 1, 끝까지 가면 2 더. 다른 판은 0', () => {
+  const G = J.newGame('rm1', seeded(5)); G.floor = 3; assert.equal(J.permGain(G), 2);
+  G.win = true; assert.equal(J.permGain(G), 5);
+  const H = J.newGame('ch1', seeded(5)); H.floor = 3; assert.equal(J.permGain(H), 0);
+});

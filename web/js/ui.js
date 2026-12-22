@@ -8,6 +8,7 @@ const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘�
 };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
+let perm = store.get('perm', []), beads = store.get('beads', 0), permView = false;   // 영구 강화 (12/22 사용자 확정, 내용은 제안)
 let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode2', 'rm1'), runs = store.get('runs', []);
 if (!J.MODES[modeId]) modeId = 'rm1';   // 12/22 사용자: 모바일, 멈추면 쏜다 → 방 판이 기본
 
@@ -21,7 +22,7 @@ function fit() {   // 방 판은 휴대폰 세로 화면(방 전체 + 위쪽 상
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   document.body.classList.toggle('phone', !!room);
 }
-function start() { fit(); buildSlots(); G = J.game = J.newGame(modeId, Math.random, {still}); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
+function start() { fit(); buildSlots(); G = J.game = J.newGame(modeId, Math.random, {still, perm: J.MODES[modeId].rooms ? perm : []}); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
 
 // 코어의 상태가 바뀌면 겹쳐 뜨는 화면을 맞춘다.
 function sync() {
@@ -37,10 +38,38 @@ function sync() {
   });
 }
 
+// 둔갑 강화 화면. 단계마다 둘 중 하나, 같은 단계 안에서 바꾸기는 공짜, 되돌리면 구슬을 모두 돌려받는다.
+const TIERS = J.PERM.rabbit, permName = id => TIERS.flatMap(t => t.opts).find(o => o.id === id).n;
+const tierOf = i => perm.find(id => TIERS[i].opts.some(o => o.id === id));
+function savePerm() { store.set('perm', perm); store.set('beads', beads); start(); }
+function buy(i, id) {
+  const had = tierOf(i);
+  if (had === id || (i > 0 && !tierOf(i - 1))) return;
+  if (had) perm = perm.map(x => x === had ? id : x);
+  else { if (beads < TIERS[i].cost) return; beads -= TIERS[i].cost; perm = [...perm, id]; }
+  savePerm();
+}
+function permPanel(box) {
+  box.replaceChildren(el('div', {className: 'big', textContent: '토끼 강화 (제안)'}), el('p', {textContent: `가진 구슬 ${beads} · 방을 깰 때마다 1, 끝까지 가면 2 더`}));
+  TIERS.forEach((t, i) => {
+    const had = tierOf(i), open = i === 0 || tierOf(i - 1);
+    box.append(el('p', {className: 'small', textContent: `${i + 1}단계 · 구슬 ${t.cost}${open ? '' : ' · 앞 단계를 먼저 고른다'}`}),
+      el('div', {className: 'row modes'}, ...t.opts.map(o => {
+        const b = el('button', {className: 'bt' + (had === o.id ? ' on' : ''), type: 'button', disabled: !open || (!had && beads < t.cost), onclick: () => buy(i, o.id)}, el('b', {textContent: o.n}), el('small', {textContent: o.d}));
+        b.setAttribute('aria-pressed', had === o.id); return b;
+      })));
+  });
+  box.append(el('div', {className: 'row modes'},
+    el('button', {className: 'bt', type: 'button', disabled: !perm.length, textContent: '되돌리기 (구슬 모두 돌려받음)', onclick: () => { perm.forEach(id => { beads += TIERS.find(t => t.opts.some(o => o.id === id)).cost; }); perm = []; savePerm(); }}),
+    el('button', {className: 'bt', type: 'button', textContent: '돌아가기', onclick: () => { permView = false; renderPick(); }})),
+    el('p', {className: 'small', textContent: '강화 없이도 방 셋을 깰 수 있게 맞춘다. 단계마다 하나만 고른다.'}));
+}
+
 function renderPick() {
   const c = G.choice, box = $('pick');
   box.hidden = !c;
   if (!c) { cv.focus({preventScroll: true}); return; }
+  if (c.start && G.mode.rooms && permView) { permPanel(box); return; }
   box.replaceChildren(el('div', {className: 'big', textContent: c.title}));
   if (c.start) {
     box.append(el('div', {className: 'row modes'}, ...Object.entries(J.MODES).map(([id, m]) => {
@@ -56,6 +85,8 @@ function renderPick() {
     const b = el('button', {className: 'bt' + (still === v ? ' on' : ''), type: 'button', textContent: n, onclick: () => { still = v; store.set('still', v); start(); }});
     b.setAttribute('aria-pressed', still === v); return b;
   })));
+  if (c.start && G.mode.rooms) box.append(el('button', {className: 'bt', type: 'button', onclick: () => { permView = true; renderPick(); }},
+    el('b', {textContent: `토끼 강화 (구슬 ${beads})`}), el('small', {textContent: perm.length ? perm.map(permName).join(' · ') : '아직 없음 · 방을 깨면 구슬'})));
   c.cards.forEach((u, i) => box.append(el('button', {className: 'bt card', type: 'button', onclick: () => pick(i)},
     el('b', {textContent: `${i + 1}. ${u.n}${u.max > 1 ? ` (${G.got[u.id] || 0}/${u.max})` : ''}`}), el('small', {textContent: u.d}))));
   box.append(el('p', {className: 'small', textContent: c.loadout ? `장착한 둔갑만 쓴다. 도술(${G.mode.spells.map(i => J.SPELLS[i].n).join('·')})은 레벨업 때 고른다. 1을 누르면 들어간다.` : c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
@@ -64,11 +95,13 @@ function pick(i) { if (J.choose(G, i)) sync(); }
 
 const table = rows => el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
 function finish() {
-  const r = J.record(G);
+  const r = J.record(G), gain = J.permGain(G);
+  if (gain) { beads += gain; store.set('beads', beads); }
   runs = [r, ...runs].slice(0, 20); store.set('runs', runs);
   $('over').replaceChildren(
     el('div', {className: 'big', textContent: G.mode.rooms ? (r.win ? `방 ${r.floors}개를 모두 깼다` : `${r.floor}번째 방에서 쓰러졌다`) : r.win ? `${r.floors}구간을 모두 넘었다` : `${r.floor}구간에서 쓰러졌다`}),
     el('p', {textContent: r.win ? `${r.time} · 레벨 ${r.lv}` : `마지막에 맞은 것: ${r.cause} · ${r.time} · 레벨 ${r.lv}`}),
+    ...(G.mode.rooms ? [el('p', {textContent: `구슬 +${gain} (가진 구슬 ${beads}) · 시작 화면의 '토끼 강화'에서 쓴다`})] : []),
     table(r.rows.slice(0, r.rows.findIndex(x => x[0] === '모습별 시간'))),
     el('button', {className: 'bt', type: 'button', textContent: '처음부터 다시 (R)', onclick: start}));
   $('over').hidden = false; renderRuns();

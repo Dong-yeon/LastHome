@@ -64,8 +64,8 @@ function act(G, policy, rnd) {
   if (G.spell && policy !== 'none' && G.spellCd <= 0 && G.fox.ki >= G.sp.cost &&
     G.en.filter(e => J.MOB[e.k].dmg && e.max >= 6 && J.dist(e, G.fox) < G.sp.rng).length >= 2) J.cast(G);
 }
-function play(modeId, {start = 0, policy = 'event', rnd, hardHp = 9, onFloor, form, still} = {}) {
-  const G = J.newGame(modeId, rnd, {still}); G.hardHp = hardHp; G.botForm = form;
+function play(modeId, {start = 0, policy = 'event', rnd, hardHp = 9, onFloor, form, still, perm} = {}) {
+  const G = J.newGame(modeId, rnd, {still, perm}); G.hardHp = hardHp; G.botForm = form;
   J.choose(G, start);
   let fl = 0;
   while (!G.over && G.total < 1500) {

@@ -19,13 +19,18 @@ function setForm(G, k) {
   if (old === 'bear') burst(G);
   if (old && G.rel[old] && held >= R.hold) release(G, old);
   if (k === 'rooster') f.dive = 0;
+  if (k === 'rabbit' && G.perm.has('r2b')) f.inv = Math.max(f.inv, .6);
   if (G.spells.length) J.switchCast(G);
   return true;
 }
 function release(G, k) {
   const f = G.fox;
   G.releases++;
-  if (k === 'rabbit') { f.dash = R.dash; f.inv = Math.max(f.inv, R.dash); J.say(G, '풀이: 빠져나간다!'); return; }
+  if (k === 'rabbit') {
+    f.dash = R.dash; f.inv = Math.max(f.inv, R.dash); J.say(G, '풀이: 빠져나간다!');
+    if (G.perm.has('r3a')) for (let i = 0; i < 8; i++) shoot(G, {...G.F.rabbit, dmg: 2}, i * Math.PI / 4);
+    return;
+  }
   const T = G.F.tiger, e = nearest(G, T.rng), a = e ? Math.atan2(e.y - f.y, e.x - f.x) : Math.atan2(f.fy, f.fx);
   shoot(G, {...T, dmg: T.dmg * R.shot, r: T.r * 1.3}, a); J.say(G, '풀이: 마지막 한 방!');
 }
@@ -75,7 +80,7 @@ function shoot(G, T, a) {
   if (T.heavy) { move(G, f, -Math.cos(a) * 6, -Math.sin(a) * 6, J.radius(G)); G.shake = Math.max(G.shake, .06); }
 }
 J.stepFire = (G, dt) => {
-  const f = G.fox, T = G.F[f.form || 'fox'];
+  const f = G.fox; let T = G.F[f.form || 'fox'];
   if (T.orbit) {
     f.orb += dt * 4;
     for (let o = 0; o < G.up.orb; o++) {
@@ -94,6 +99,7 @@ J.stepFire = (G, dt) => {
   const tg = nearest(G, T.rng) || (G.bar > 0 && dist(f, bar) < 220 ? bar : null);
   if (!tg) return;
   const a = Math.atan2(tg.y - f.y, tg.x - f.x);
+  if (f.form === 'rabbit' && G.perm.has('r3b') && Math.hypot(G.input.x, G.input.y) <= .1) T = {...T, dmg: 2};
   if (T.spread) for (let i = 0; i < T.spread; i++) shoot(G, T, a + (i - (T.spread - 1) / 2) * .25);
   else shoot(G, T, a + (G.rnd() - .5) * (T.jit || 0));
   G.fireCd = T.cd;
