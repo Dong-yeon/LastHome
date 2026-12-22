@@ -1,0 +1,110 @@
+// 화면 요소, 입력, 반복. 규칙은 여기 두지 않는다.
+(function (J) {
+'use strict';
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘기지 않는다
+  get(k, d) { try { return JSON.parse(localStorage.getItem('dosul.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('dosul.' + k, JSON.stringify(v)); } catch { /* 저장이 막힌 창에서도 판은 돈다 */ } },
+};
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
+let G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'long'), runs = store.get('runs', []);
+if (!J.MODES[modeId]) modeId = 'long';
+
+function start() { G = J.game = J.newGame(modeId); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
+
+// 코어의 상태가 바뀌면 겹쳐 뜨는 화면을 맞춘다.
+function sync() {
+  if (G.choice !== shown) { shown = G.choice; shownAt = performance.now(); renderPick(); }
+  if (G.over && !ended) { ended = true; finish(); }
+  $('pause').textContent = paused ? '계속' : '멈춤';
+  const f = G.fox;
+  document.querySelectorAll('#forms button').forEach(b => {
+    const k = b.dataset.k, spell = k === 'spell', known = spell ? G.spell : G.learned.includes(k);
+    b.disabled = !known; b.classList.toggle('on', f.form === k); b.setAttribute('aria-pressed', f.form === k);
+    b.lastChild.textContent = !known ? '아직 못 배움' : spell ? (G.spellCd > 0 ? `${Math.ceil(G.spellCd)}초 뒤` : `기운 ${G.sp.cost}`) : f.form === k ? '누르면 풀기' : J.PART[k].t;
+  });
+}
+
+function renderPick() {
+  const c = G.choice, box = $('pick');
+  box.hidden = !c;
+  if (!c) { cv.focus({preventScroll: true}); return; }
+  box.replaceChildren(el('div', {className: 'big', textContent: c.title}));
+  if (c.start) {
+    box.append(el('div', {className: 'row modes'}, ...Object.entries(J.MODES).map(([id, m]) => {
+      const b = el('button', {className: 'bt' + (id === modeId ? ' on' : ''), type: 'button', onclick: () => { modeId = id; store.set('mode', id); start(); }}, el('b', {textContent: m.n}), el('small', {textContent: m.d}));
+      b.setAttribute('aria-pressed', id === modeId); return b;
+    })));
+  }
+  c.cards.forEach((u, i) => box.append(el('button', {className: 'bt card', type: 'button', onclick: () => pick(i)},
+    el('b', {textContent: `${i + 1}. ${u.n}${u.max > 1 ? ` (${G.got[u.id] || 0}/${u.max})` : ''}`}), el('small', {textContent: u.d}))));
+  box.append(el('p', {className: 'small', textContent: c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
+}
+function pick(i) { if (J.choose(G, i)) sync(); }
+
+const table = rows => el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
+function finish() {
+  const r = J.record(G);
+  runs = [r, ...runs].slice(0, 20); store.set('runs', runs);
+  $('over').replaceChildren(
+    el('div', {className: 'big', textContent: r.win ? `${r.floors}구간을 모두 넘었다` : `${r.floor}구간에서 쓰러졌다`}),
+    el('p', {textContent: r.win ? `${r.time} · 레벨 ${r.lv}` : `마지막에 맞은 것: ${r.cause} · ${r.time} · 레벨 ${r.lv}`}),
+    table(r.rows.slice(0, r.rows.findIndex(x => x[0] === '모습별 시간'))),
+    el('button', {className: 'bt', type: 'button', textContent: '처음부터 다시 (R)', onclick: start}));
+  $('over').hidden = false; renderRuns();
+}
+function renderRuns() {
+  $('runs').replaceChildren(...runs.length ? runs.map((r, i) => el('details', {open: i === 0}, el('summary', {textContent: J.recordLine(r)}), table(r.rows))) : [el('p', {className: 'small', textContent: '판이 끝나면 여기에 쌓인다.'})]);
+}
+
+function readInput() {
+  const k = n => n.some(x => keys[x]) ? 1 : 0;
+  G.input = drag || {x: k(['KeyD', 'ArrowRight']) - k(['KeyA', 'ArrowLeft']), y: k(['KeyS', 'ArrowDown']) - k(['KeyW', 'ArrowUp'])};
+}
+function loop(ts) {
+  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
+  if (!G.over && !paused && !G.choice) { readInput(); J.step(G, dt); }
+  J.draw(ctx, G, paused); sync();
+  requestAnimationFrame(loop);
+}
+const act = k => { if (paused) return; if (k === 'spell') J.cast(G); else J.toggle(G, k); };
+function togglePause() { if (!G.over && !G.choice) paused = !paused; }
+
+// 한글 자판에서도 되도록 글자가 아니라 자판 위치(code)로 읽는다.
+addEventListener('keydown', e => {
+  if (/TEXTAREA|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code.replace('Numpad', 'Digit');
+  if (c.startsWith('Arrow') || (c === 'Space' && e.target === cv)) e.preventDefault();
+  keys[c] = true;
+  if (e.repeat) return;
+  const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(c);
+  // 둔갑하려던 1·2·3이 막 뜬 카드를 고르지 않게 잠깐 막는다.
+  if (G.choice) { if (n >= 0 && (G.choice.start || performance.now() - shownAt > 350)) pick(n); return; }
+  if (n >= 0) act(J.FORMS[n]);
+  if (c === 'Digit4' || c === 'KeyQ') act('spell');
+  if (c === 'KeyP') togglePause();
+  if (c === 'KeyR' && G.over) start();
+});
+addEventListener('keyup', e => { keys[e.code.replace('Numpad', 'Digit')] = false; });
+addEventListener('blur', () => { keys = {}; drag = null; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !G.over && !G.choice) paused = true; });
+
+// 누른 곳이 화면 가운데에서 어느 쪽인지가 아니라 처음 누른 자리에서 끈 쪽으로 움직인다.
+let from = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY}; cv.focus({preventScroll: true}); });
+cv.addEventListener('pointermove', e => { if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y; drag = Math.hypot(x, y) > 8 ? {x, y} : null; });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { from = drag = null; });
+
+$('forms').append(...[...J.FORMS, 'spell'].map((k, i) => { const b = el('button', {className: 'bt', type: 'button', onclick: () => { act(k); cv.focus({preventScroll: true}); }}, el('b', {textContent: `${i + 1} ${k === 'spell' ? J.SPELL.name : J.PART[k].n}`}), el('small')); b.dataset.k = k; return b; }));
+$('pause').onclick = () => { togglePause(); cv.focus({preventScroll: true}); };
+$('restart').onclick = start;
+const answers = store.get('answers', {});
+for (const q of QS) { $(q).value = answers[q] || ''; $(q).addEventListener('input', () => { answers[q] = $(q).value; store.set('answers', answers); }); }
+$('copy').onclick = async () => {
+  const t = [...runs.map((r, i) => `[${i + 1}] ${J.recordLine(r)}\n${r.rows.map(x => `  ${x[0]}: ${x[1]}`).join('\n')}`), '', ...QS.map(q => `${document.querySelector(`label[for=${q}]`).textContent}\n→ ${$(q).value || '-'}`)].join('\n');
+  $('out').hidden = false; $('out').value = t; $('copied').textContent = '아래 글을 복사해 주세요.';
+  try { await navigator.clipboard.writeText(t); $('copied').textContent = '복사했다. 대화에 붙여 넣으면 된다.'; } catch { $('out').select(); }
+};
+renderRuns(); start(); requestAnimationFrame(loop);
+})(globalThis.J);

@@ -1,0 +1,99 @@
+// 한 판의 상태와 진행. 화면을 모른다: Node에서도 그대로 돈다.
+(function (J) {
+'use strict';
+const copy = o => JSON.parse(JSON.stringify(o));
+
+J.say = (G, t) => { G.msg.unshift({t, life: 3.5}); };
+
+J.newGame = (modeId, rnd = Math.random) => {
+  const G = {
+    modeId, mode: J.MODES[modeId], rnd, input: {x: 0, y: 0},
+    t: 0, total: 0, floor: 1, over: false, win: false, cause: null,
+    fox: {...J.MAP.start, hp: 5, max: 5, inv: 0, fx: 0, fy: -1, form: null, held: 0, swap: 0, dash: 0, store: 0, orb: 0, ki: J.KI.max},
+    xp: 0, lv: 1, learned: [], got: {}, picks: [], start: null, choice: null, queue: [],
+    F: copy(J.FIRE), D: {...J.DRAIN}, sp: {...J.SPELL}, up: {rs: 0, bR: 0, bP: 0, orb: 3}, rel: {}, kmax: J.KI.max, kreg: J.KI.regen,
+    spell: false, spellCd: 0, fireCd: 0,
+    en: [], shots: [], warns: [], fx: [], msg: [], shake: 0, banner: 6,
+    bar: J.MAP.barHp, barAt: 0, open: false, exits: [], spawnCd: 2, nextEv: J.EVENT.first, evN: 0, evFloor: 0, hardN: 0,
+    // 기록
+    low: null, kills: {}, hits: {}, use: {}, swaps: 0, bursts: 0, releases: 0, casts: 0, turned: {}, evs: [], paths: [],
+  };
+  G.plan = J.makePlan(G, 1, false);
+  planExits(G);
+  G.choice = {title: '어떤 둔갑으로 시작할까?', start: true, cards: J.FORMS.map(J.startCard)};
+  return G;
+};
+
+// 마지막 구간이 아니면 두 출구가 저마다 다음 구간 계획을 갖는다.
+function planExits(G) {
+  if (!G.mode.fork || G.floor === G.mode.floors) { G.exits = [{...J.MAP.exit, path: null}]; return; }
+  G.exits = [
+    {...J.MAP.restExit, path: 'rest', plan: J.makePlan(G, G.floor + 1, false)},
+    {...J.MAP.hardExit, path: 'hard', plan: J.makePlan(G, G.floor + 1, true)},
+  ];
+}
+
+function leave(G, exit) {
+  if (G.floor >= G.mode.floors) { J.end(G, true); return; }
+  const f = G.fox, heal = exit.path === 'rest' ? J.FORK.restHeal : exit.path === 'hard' ? J.FORK.hardHeal : 1;
+  G.floor++;
+  Object.assign(G, {t: 0, en: [], shots: [], warns: [], bar: J.MAP.barHp, barAt: 0, open: false, spawnCd: 2, nextEv: J.EVENT.first,
+    evFloor: 0, hardN: 0, low: null, banner: 3, plan: exit.plan || G.plan});
+  Object.assign(f, J.MAP.start, {hp: Math.min(f.max, f.hp + heal), store: 0});
+  planExits(G);
+  if (exit.path) G.paths.push(exit.path);
+  J.say(G, `${G.floor}구간. 적이 더 단단해졌다.${heal ? ` 체력 ${heal} 회복.` : ''}`);
+  if (exit.path === 'hard') J.offer(G, '험한 길의 몫! 카드 한 장 더');
+}
+
+J.end = (G, win) => { G.over = true; G.win = win; };
+
+J.step = (G, dt) => {
+  const f = G.fox;
+  G.t += dt; G.total += dt;
+  G.shake = Math.max(0, G.shake - dt); G.spellCd = Math.max(0, G.spellCd - dt);
+  G.banner -= dt; f.inv -= dt; f.swap -= dt; f.dash -= dt; G.fireCd -= dt;
+  const name = J.formName(G); G.use[name] = (G.use[name] || 0) + dt;
+
+  const {x, y} = G.input, l = Math.hypot(x, y);
+  if (l > .1) {
+    const v = J.speed(G);
+    J.move(G, f, x / l * v * dt, y / l * v * dt, J.radius(G)); f.fx = x / l; f.fy = y / l;
+  }
+  if (!G.low && f.y < 890) G.low = f.x < 400 ? '왼쪽 틈' : '나무 막이';
+
+  J.stepEvents(G, dt);
+  J.stepSpawn(G, dt);
+  J.stepKi(G, dt);
+  J.stepFire(G, dt);
+  J.stepEnemies(G, dt);
+  J.stepShots(G, dt);
+  G.shots = G.shots.filter(s => s.t > 0);
+  G.en = G.en.filter(e => !e.dead && J.dist(e, f) < 900);
+  for (const o of G.fx) o.t -= dt;
+  G.fx = G.fx.filter(o => o.t > 0);
+  for (const m of G.msg) m.life -= dt;
+  G.msg = G.msg.filter(m => m.life > 0);
+
+  if (G.over) return;
+  if (G.t >= J.CLEAR && !G.open) { G.open = true; J.say(G, G.exits.length > 1 ? '출구가 둘 열렸다. 하나를 고른다.' : '출구가 열렸다.'); }
+  if (G.open) { const exit = G.exits.find(o => J.dist(f, o) < 40); if (exit) leave(G, exit); }
+};
+
+const fmt = J.fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const list = (o, name, v = x => x) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${name(k)} ${v(n)}`).join(', ') || '없음';
+const hitName = k => J.EV_NAME[k] || J.MOB[k].n;
+J.record = G => ({
+  mode: G.modeId, win: G.win, floor: G.floor, floors: G.mode.floors, time: fmt(G.total), lv: G.lv, start: J.PART[G.start].n, cause: G.cause,
+  rows: [
+    ['맞은 피해', list(G.hits, hitName)],
+    ['고른 카드', G.picks.slice(1).join(' → ') || '없음'],
+    ...(G.mode.fork ? [['고른 길', G.paths.map(p => p === 'rest' ? '쉬는 길' : '험한 길').join(' → ') || '없음']] : []),
+    ['모습별 시간', list(G.use, k => k, n => Math.round(n) + '초')],
+    ['둔갑과 도술', `갈아 끼움 ${G.swaps}, 받아치기 ${G.bursts}, 풀이 ${G.releases}, 둔갑 씌우기 ${G.casts} (바꾼 적 ${list(G.turned, k => J.MOB[k].n)})`],
+    ['사건', G.evs.map(e => J.EV_NAME[e]).join(', ') || '없음'],
+    ['쓰러뜨린 적', list(G.kills, k => J.MOB[k].n)],
+  ],
+});
+J.recordLine = r => `${J.MODES[r.mode].n} · ${r.win ? '끝까지 감' : `${r.floor}/${r.floors}구간에서 쓰러짐 (${r.cause})`} · ${r.time} · 레벨 ${r.lv} · 시작 ${r.start}`;
+})(globalThis.J);

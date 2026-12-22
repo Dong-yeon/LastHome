@@ -1,0 +1,40 @@
+// 5구간 판에서 새로 생긴 규칙
+const {test} = require('node:test'), assert = require('node:assert');
+const {J, seeded} = require('../tools/load.js'), {play} = require('../tools/player.js');
+const begin = (mode = 'long', card = 0) => { const G = J.newGame(mode, seeded(7)); J.choose(G, card); return G; };
+const goto = (G, path) => { G.en = []; G.fox.inv = 99; G.t = J.CLEAR; G.open = true; Object.assign(G.fox, {x: G.exits.find(e => e.path === path).x, y: 150}); J.step(G, 1 / 60); };
+
+test('갈림길: 팻말의 계획이 그대로 다음 구간이 된다', () => {
+  for (const path of ['rest', 'hard']) {
+    const G = begin(), sign = G.exits.find(e => e.path === path).plan;
+    G.fox.hp = 2; goto(G, path);
+    assert.equal(G.floor, 2); assert.equal(G.plan, sign);
+    assert.equal(G.fox.hp, 2 + (path === 'rest' ? J.FORK.restHeal : J.FORK.hardHeal));
+    assert.equal(!!G.choice, path === 'hard', '험한 길만 카드를 준다');
+  }
+});
+test('마지막 구간: 출구 하나, 둘째 사건부터 겹침, 나가면 끝', () => {
+  const G = begin();
+  for (let i = 1; i < 5; i++) goto(G, 'rest');
+  assert.equal(G.floor, 5); assert.equal(G.exits.length, 1);
+  assert.deepEqual(G.plan.events.slice(1), ['both', 'both', 'both', 'both']);
+  G.evFloor = 1; G.nextEv = 0; G.fox.y = 450; G.en = []; J.step(G, 1 / 60);
+  assert.deepEqual(G.warns.map(w => w.ty), ['line', 'ring']);
+  goto(G, null); assert(G.over && G.win);
+});
+test('풀이: 2초 넘게 둔갑해야 터진다', () => {
+  for (const [hold, n] of [[1, 0], [2.1, 1]]) {
+    const G = begin(); G.rel.rabbit = true; J.toggle(G, 'rabbit'); G.fox.held = hold; G.fox.swap = 0; J.toggle(G, 'rabbit');
+    assert.equal(G.releases, n); assert.equal(G.fox.dash > 0, n === 1);
+  }
+  const G = begin('long', 1); G.rel.tiger = true; J.toggle(G, 'tiger'); G.fox.held = 3; G.fox.swap = 0; J.toggle(G, 'tiger');
+  assert.equal(G.shots.at(-1).dmg, G.F.tiger.dmg * 2);
+});
+test('한꺼번에 두 레벨이 올라도 카드를 잃지 않는다', () => {
+  const G = begin(); J.gainXP(G, 6); J.gainXP(G, 8);
+  assert.equal(G.lv, 3); J.choose(G, 0); assert(G.choice); J.choose(G, 0); assert(!G.choice);
+});
+test('3구간 판에는 새 카드도 갈림길도 없다', () => {
+  const news = new Set(J.CARDS.filter(c => c.isNew).map(c => c.n));
+  for (let s = 1; s <= 6; s++) { const G = play('short', {rnd: seeded(s)}); assert(!G.picks.some(p => news.has(p))); assert.equal(G.paths.length, 0); }
+});

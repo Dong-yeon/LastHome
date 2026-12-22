@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>둔갑 씌우기 도술 3층 시험판</title>
+<meta name="claude:search" content="여우 둔갑술사가 3층을 연속으로 오르는 생존 액션 시험판. 시작 둔갑 하나를 고르고 나머지는 레벨업으로 배운다. 새로 넣은 도술 '둔갑 씌우기'는 근처 센 적을 생쥐로 바꾼다. 쓰러지면 1층부터 다시. 도형 그래픽, 판 뒤 소감 기록표가 있다.">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#10161f);--paper:light-dark(#ffffff,#18212d);--ink:light-dark(#16202c,#e7edf5);--mute:light-dark(#5a6878,#9aa8b8);--acc:#e8902a;--red:#d8342b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:22px;margin-bottom:10px}
+header{padding:20px 16px 8px;max-width:1240px;margin:auto}header p{margin:6px 0 0;color:var(--mute)}
+main{max-width:1240px;margin:auto;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative}
+canvas{width:100%;aspect-ratio:1;display:block;border:2px solid var(--ink);border-radius:6px;background:#fff;touch-action:none}
+#dead{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:rgba(22,32,44,.6);color:#fff;border-radius:6px}
+aside{display:grid;gap:14px}
+.box{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.bt{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:6px;cursor:pointer}
+button.bt.on{background:var(--acc);color:#16202c}button.bt.pri{background:var(--ink);color:var(--paper)}
+button.bt:disabled{opacity:.4;cursor:not-allowed}
+#dead button.bt{background:#fff;color:#16202c;border-color:#fff}
+button.bt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+kbd{border:1px solid var(--mute);border-radius:4px;padding:0 5px;font-size:14px}
+.big{font-family:"Black Han Sans";font-size:30px}
+#stat{margin:0;padding-left:18px}
+section.lo{max-width:1240px;margin:auto;padding:8px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+section.lo ul{margin:0;padding-left:20px}section.lo li{margin:4px 0}
+textarea{width:100%;font:16px "Gowun Dodum";min-height:70px;padding:8px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+label{display:block;margin:10px 0 4px;font-weight:700}
+.small{font-size:14px;color:var(--mute)}
+.risk{border-color:var(--red)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>둔갑 씌우기 도술 3층 시험판</h1>
+<p>직전 판(곰 받아치기·호랑이 한 방) 그대로 <b>3층을 연속으로</b> 오른다. 층마다 1분 버티면 계단이 열린다. <b>시작할 때 둔갑 하나</b>(토끼·호랑이·곰)를 고르고, 나머지 둘은 레벨업 선택지로 배운다. 레벨업 때는 셋 중 하나를 고른다(새 둔갑 또는 강화). 쓰러지면 <b>1층, 레벨 1부터</b> 다시.</p>
+</header>
+<main>
+<div>
+<div class="stage"><canvas id="cv" width="960" height="960" tabindex="0" aria-label="전투 화면"></canvas><div id="dead" hidden></div><div id="pick" hidden style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(22,32,44,.72);color:#fff;text-align:center;padding:20px"></div></div>
+<p class="small">움직이기 <kbd>WASD</kbd>/방향키 또는 화면을 누른 채 끌기 · 부위 <kbd>1</kbd>토끼 뒷다리 <kbd>2</kbd>호랑이 앞발 <kbd>3</kbd>곰 가죽 (기운 3 이상일 때 둔갑, 다시 누르면 풀기) · 멈춤 <kbd>P</kbd> · 다시 <kbd>R</kbd></p>
+</div>
+<aside>
+<div class="box"><div class="row" style="justify-content:space-between"><span class="big" id="time">0:00</span><span class="row"><button class="bt" id="pause">멈춤</button><button class="bt pri" id="restart">다시 하기</button></span></div>
+<p class="small" id="slots" style="margin:10px 0 6px"></p>
+<div class="row" id="forms"></div>
+<ul id="stat" style="margin-top:8px"></ul></div>
+<div class="box" id="rec">
+<h2>해 본 뒤 기록</h2>
+<p id="recsum" class="small" style="margin:0">판이 끝나면 결과가 여기 적힌다.</p>
+<label for="q1">쓰러진 뒤 바로 다시 하고 싶었나? 왜 (또는 왜 아닌지)?</label><textarea id="q1"></textarea>
+<label for="q2">무엇으로 시작했나? 다음 판엔 다른 둔갑으로 시작하고 싶었나?</label><textarea id="q2"></textarea>
+<label for="q3">층이 오를수록 달라지는 느낌이 있었나, 같은 걸 세 번 한 느낌이었나?</label><textarea id="q3"></textarea>
+<label for="q5">둔갑 씌우기를 언제 썼나? 둔갑(토끼·호랑이·곰)과 기운을 두고 다퉜나, 따로 놀았나?</label><textarea id="q5"></textarea>
+<label for="q4">한 줄 메모</label><textarea id="q4"></textarea>
+<div class="row" style="margin-top:12px"><button class="bt pri" id="copy">기록 복사</button><span id="copied" class="small"></span></div>
+<textarea id="out" readonly hidden></textarea>
+</div>
+</aside>
+</main>
+<section class="lo">
+<div class="box">
+<h2>여우불은 기본, 둔갑은 여우불을 바꾼다</h2>
+<ul>
+<li><b>맨몸 여우(밸런스, 기본)</b>: 여우불을 저절로 쏜다(가까운 적에게 2피해). 둔갑하지 않은 동안 <b>기운</b>이 천천히 찬다.</li>
+<li><b>기운</b>: 최대 10. 둔갑하려면 3 이상 필요하고, 둔갑 중엔 줄어든다(토끼 1초에 1.6, 호랑이·곰 0.9). 0이 되면 둔갑이 저절로 풀린다. 맨몸일 때 1초에 0.8씩 찬다. 왼쪽 위 파란 게이지(검은 눈금 = 둔갑 가능선).</li>
+<li><b>토끼 뒷다리(속도형)</b>: 50% 빨라진다. 여우불이 <b>작고 빠른 연사</b>로 바뀐다(1피해, 살짝 흩어짐). 대가: 기본 여우불보다 약해 적이 쌓이고, 기운이 1.6배 빨리 닳는다.</li>
+<li><b>호랑이 앞발(공격형)</b>: 조금 느려진다. 여우불이 <b>한 방 불</b>로 바뀐다: 8피해라 단단이 말고는 대부분 한 방, 줄 선 적을 모두 뚫고, 맞은 적은 크게 밀려나 잠깐 멈춘다. 쏠 때 여우가 살짝 뒤로 밀리고 맞을 때 화면이 흔들린다. 나무 막이를 빨리 부순다.</li>
+<li><b>곰 가죽(방어형)</b>: 받는 피해 절반, 느려지고 몸이 커진다. 여우불은 <b>몸 둘레를 도는 불 세 개</b>(닿은 적 2피해). 핵심은 <b>받아치기</b>: 곰일 때 맞을 때마다 힘이 1 모이고(최대 6, 맞은 뒤 무적 시간도 짧아짐), 둔갑이 풀리는 순간(직접 풀거나 기운이 다하거나) 둘레로 터진다. 피해 = 3 + 모은 힘×3, 적을 멀리 날린다. 일부러 떼 속에 들어가 맞고 풀면 강하다.</li>
+<li>둔갑은 한 번에 하나. 둔갑 중 다른 부위를 누르면 바로 바뀐다(기운은 그대로 계속 줄어듦). 바꾼 뒤 1초는 못 바꾼다.</li>
+<li><b>시작 둔갑</b>: 판을 시작할 때 셋 중 하나만 고른다. 못 배운 둔갑은 키가 잠겨 있다.</li>
+<li><b>도술: 둔갑 씌우기</b> (새로 얹은 것 하나): 레벨 3부터 레벨업 선택지에 "도술 배우기"가 섞여 나온다. 배우면 <b>4번 또는 Q</b>로 쓴다. 반경 280 안에서 가장 센 적 셋(체력×피해 기준, 돌진이·호랑이·단단이가 먼저)을 <b>생쥐</b>로 바꾼다. 생쥐는 체력 1, 느리고, 닿아도 아프지 않다. 기운 4를 쓰고 6초 뒤에 다시 쓸 수 있다. 어떤 둔갑 중에도 쓸 수 있다. 분신·축지 같은 다른 도술은 넣지 않았다.</li>
+<li><b>배우기</b>: 아직 못 배운 둔갑이 있으면 레벨업 선택지 셋 중 하나는 반드시 "새 둔갑 배우기"다. 강화는 배운 둔갑 것만 나온다.</li>
+<li><b>배우기 전 사건은 약하게</b>: 호랑이를 못 배웠으면 돌진은 7마리→4마리, 더 느리게. 곰을 못 배웠으면 에워쌈은 12마리→7마리.</li>
+<li><b>3층 연속</b>: 층마다 1분 뒤 계단이 열린다. 다음 층은 적 체력 +40%, 더 자주 나온다. 층을 오를 때 체력 1 회복, 레벨·강화·기운은 이어진다.</li>
+<li><b>레벨업</b>: 적을 잡으면 경험(몽글이·흐릿이·토끼·돌진이 1, 단단이 2, 호랑이 3). 레벨이 오르면 멈추고 셋 중 하나를 고른다(새 둔갑, 배운 둔갑의 강화, 기운 그릇 중 무작위, 같은 강화 최대 3번).</li>
+<li><b>쓰러지면</b> 1층, 레벨 1, 강화 없음으로 처음부터. 이어지는 것은 없다.</li>
+</ul>
+<h2 style="margin-top:16px">적과 길</h2>
+<ul>
+<li><b>몬스터</b>: 몽글이(보통), 단단이(체력 많고 느림), 흐릿이(빠르고 약함). 면역은 없다.</li>
+<li><b>사건 (14초마다, 1.8초 전 붉은 점선으로 예고)</b>: <b>돌진</b> = 한 방향에서 돌진이 7마리가 한 줄로 빠르게 달려온다(꿰뚫는 큰 불이 유리). <b>에워쌈</b> = 여우 둘레에 몽글이 12마리가 한꺼번에 나타나 좁혀 온다(둘레를 도는 불·피해 절반이 유리). 둘이 번갈아 온다. 면역은 없어 어느 모습으로도 버틸 수는 있다.</li>
+<li><b>경쟁 동물</b>도 적으로 몰려온다. 토끼는 셋씩 빠르게, 호랑이는 하나씩 세게(2피해) 온다. 무리 위장은 이 판에 없다.</li>
+<li><b>아래 벽</b>: 왼쪽은 열린 틈(누구나 지나감), 오른쪽은 나무 막이(체력 18, 무엇으로든 부숨). 특정 둔갑만 지나가는 지형은 없다. 계단은 1분 뒤 열린다.</li>
+</ul>
+</div>
+<div class="box risk">
+<h2>보려는 것과 걸리는 점</h2>
+<ul>
+<li><b>보려는 것 (도술)</b>: 적을 바꾸는 도술이 "여우 둔갑술사"다움을 더하는가. 위기 때 누르는 버튼이 되는지, 돌진·에워쌈을 미리 끊는 판단이 생기는지. 같은 기운을 쓰므로 둔갑과 경쟁한다.</li>
+<li><b>도술이 너무 세면 사건이 의미 없어진다.</b> 돌진 줄을 통째로 생쥐로 만들면 호랑이를 쓸 이유가 줄어든다. 그래서 한 번에 셋만 바꾼다. 수치(기운 4, 6초, 셋, 반경 280)는 시험값이다.</li>
+<li><b>보려는 것 (시작 고르기)</b>: 시작 둔갑이 판마다 다른 출발을 만들어 "다른 걸로 시작해 보고 싶다"가 생기는가. 새 둔갑 배우기 vs 강화 사이에서 고민되는가.</li>
+<li><b>시작 고르기는 정답 하나로 굳을 수 있다.</b> 직전 판의 높은 턱(토끼 전용)은 토끼를 정답으로 만들어 뺐다. 그래도 한 둔갑이 너무 세면 같은 일이 생긴다. 배우기 전 사건을 줄인 정도도 시험값이다.</li>
+<li><b>보려는 것 (3층 판)</b>: 쓰러진 뒤 "다시 하고 싶은가". 강화 고르기가 판마다 다른 길을 만드는가. 용의 탑 설정·경쟁자 이야기·사당은 일부러 넣지 않았다.</li>
+<li><b>3층은 짧다.</b> 반복 동기가 강화 고르기 하나뿐이라 3층으로 "다시 하고 싶음"을 다 볼 수는 없다. 층마다 같은 지도라 단조로울 수 있다. 수치(경험 표, 층마다 +40%)는 시험용이다.</li>
+<li><b>이전 판에서 본 것</b>: 호랑이·곰도 토끼만큼 "바뀐 게 바로 느껴지는가". 곰은 맞으러 들어갔다 풀어서 터뜨리는 재미가 있는가. (직전 판 소감: 토끼·호랑이는 쓰겠는데 곰 애매, 호랑이도 조금 애매)</li>
+<li><b>받아치기는 일부러 맞는 플레이를 부른다.</b> 체력이 적은 판에선 위험해 안 쓸 수 있고, 너무 세면 곰만 쓰게 된다. 수치(힘 최대 6, 3+3×힘)는 시험용이다.</li>
+<li><b>보려는 것 (이전 판)</b>: 예고를 보고 "이번엔 호랑이, 이번엔 곰"을 고르게 되는가. 토끼만 쓰던 습관이 깨지는가. (직전 판 소감: 토끼 말고는 쓸 이유가 없다)</li>
+<li><b>예고가 정답 안내처럼 보일 수 있다.</b> 사건마다 유리한 모습이 하나라 "정답 버튼"이 되면 판단이 사라진다. 그때는 사건을 섞거나(돌진+에워쌈) 기운이 모자란 순간에 오게 해 고민을 남긴다.</li>
+<li><b>그림 부담이 가장 크다.</b> 도트로 가면 여우 몸에 부위 조합마다 그림이 필요하다. 한 번에 하나라 모습은 4가지(맨몸 포함)로 줄었다(칸 둘일 때 7가지). 공격은 여우불 효과만 바뀌므로 몸 공격 동작은 따로 그리지 않아도 된다(이전 판보다 가벼움).</li>
+<li><b>둔갑이 "급할 때 누르는 버튼"으로만 쓰일 수 있다.</b> 기운이 너무 넉넉하면 늘 둔갑, 너무 빡빡하면 안 쓰게 된다. 기운 수치(최대 10, 소모 초당 토끼 1.6·호랑이/곰 0.9, 충전 0.8/초, 필요 3)는 시험용이다.</li>
+<li>세 둔갑이 몸과 여우불을 함께 바꾸는 구조는 다른 작품의 변신 단계 구조와 닮았다. 형태 이름·단계 이름은 자체 용어로만 짓는다.</li>
+<li>수치는 전부 시험용이다.</li>
+</ul>
+</div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),W=960,Z=1.35;
+const WW=1200,WH=1600,CLEAR=60,LEDGE={x:220,y:900,w:160,h:50},BAR={x:840,y:900,w:120,h:50};
+const WALLS=[{x:0,y:900,w:220,h:50},{x:380,y:900,w:460,h:50},{x:960,y:900,w:240,h:50}];
+const STAIR={x:600,y:150};
+const KMAX=10,KREG=.8,KNEED=3,FLOORS=3;
+const UP=[
+ {id:'rcd',k:'rabbit',n:'토끼: 연사 더 빠르게',d:'잔 여우불 간격 20% 짧게',max:3,f:()=>G.F.rabbit.cd*=.8},
+ {id:'rdr',k:'rabbit',n:'토끼: 기운 덜 닳게',d:'토끼 기운 소모 초당 -0.3',max:3,f:()=>G.D.rabbit-=.3},
+ {id:'rsp',k:'rabbit',n:'토끼: 더 빠른 발',d:'토끼일 때 이동 +15%',max:3,f:()=>G.up.rs+=.15},
+ {id:'tdm',k:'tiger',n:'호랑이: 더 센 한 방',d:'큰 불 피해 +3',max:3,f:()=>G.F.tiger.dmg+=3},
+ {id:'tsz',k:'tiger',n:'호랑이: 더 큰 불',d:'큰 불 크기 +35%, 더 멀리 밀어냄',max:3,f:()=>{G.F.tiger.r*=1.35;G.F.tiger.kb+=.3;}},
+ {id:'tcd',k:'tiger',n:'호랑이: 빨리 장전',d:'큰 불 간격 15% 짧게',max:3,f:()=>G.F.tiger.cd*=.85},
+ {id:'brd',k:'bear',n:'곰: 넓게 터짐',d:'받아치기 반경 +50',max:3,f:()=>G.up.bR+=50},
+ {id:'bpw',k:'bear',n:'곰: 모은 힘이 더 아프게',d:'힘 한 칸당 피해 +2',max:3,f:()=>G.up.bP+=2},
+ {id:'bor',k:'bear',n:'곰: 도는 불 하나 더',d:'몸 둘레 불 +1개',max:3,f:()=>G.up.orb+=1},
+ {id:'kmx',k:'all',n:'기운 그릇 키우기',d:'기운 최대 +3 (모든 둔갑을 더 오래)',max:2,f:()=>{G.kmax+=3;G.fox.ki+=3;}},
+];
+const XPN=[0,6,14,24,36,50,66,84,104,126,150];
+const XPV={blob:1,shell:2,ghost:1,rab:1,tig:3,run:1};
+const FIRE={fox:{dmg:2,cd:.45,sp:420,r:6,life:1.1,rng:420},rabbit:{dmg:1,cd:.24,sp:620,r:4,life:.8,rng:380,jit:.25},tiger:{dmg:8,cd:.75,sp:340,r:16,life:1.4,rng:460,pierce:1,kb:1.3,heavy:1},bear:{dmg:2,orbit:1}};
+const PT={rabbit:{n:'토끼 뒷다리',t:'스피드',col:'#f5f1ea'},tiger:{n:'호랑이 앞발',t:'공격',col:'#f3c43b'},bear:{n:'곰 가죽',t:'방어',col:'#8b5a3c'}};
+const DRAIN={rabbit:1.6,tiger:.9,bear:.9};
+const SP={cost:4,cd:6,rng:280,n:3,name:'둔갑 씌우기'};
+const MO={mouse:{n:'생쥐',hp:1,sp:40,r:10,col:'#c9b8a6',dmg:0,c:'쥐'},run:{n:'돌진이',hp:5,sp:70,r:16,col:'#c0563a',dmg:1,c:'돌'},blob:{n:'몽글이',hp:3,sp:70,r:17,col:'#4a4458',dmg:1},shell:{n:'단단이',hp:8,sp:42,r:18,col:'#7d8590',dmg:1},ghost:{n:'흐릿이',hp:2,sp:115,r:17,col:'#9ec5e8',dmg:1},
+ rab:{n:'토끼',hp:2,sp:150,r:13,col:'#f5f1ea',dmg:1,c:'토'},tig:{n:'호랑이',hp:6,sp:95,r:21,col:'#f3c43b',dmg:2,c:'호'}};
+let G,keys={},drag=null,last=0;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const has=k=>G.fox.parts.includes(k);
+const spd=()=>150*(has('rabbit')?1.5+G.up.rs:1)*(has('tiger')?.85:1)*(has('bear')?.8:1);
+const rad=()=>18+(has('bear')?5:0);
+const combo=()=>G.fox.parts.length?PT[G.fox.parts[0]].n:'맨몸';
+function newGame(){
+ G={t:0,over:false,paused:false,fox:{x:600,y:1450,hp:5,max:5,inv:0,fx:0,fy:-1,parts:[],swap:0,ki:KMAX},bar:18,floor:1,tt:0,xp:0,lv:1,choice:null,got:{},learned:[],F:JSON.parse(JSON.stringify(FIRE)),D:{...DRAIN},up:{rs:0,bR:0,bP:0,orb:3},kmax:KMAX,
+  cd:{fire:0},en:[],shots:[],fx:[],msg:[],spawn:2,kills:{},use:{},swaps:0,banner:6,low:null,warn:null,nextEv:15,evN:0,evs:[]};
+ $('dead').hidden=true;$('pick').hidden=true;$('pause').textContent='멈춤';renderForms();cv.focus();startPick();}
+const LN={rabbit:'토끼 뒷다리 (속도형): 빠른 발, 잔 여우불 연사, 빠르게 빠져나가기',tiger:'호랑이 앞발 (공격형): 크게 꿰뚫는 한 방 불, 돌진에 강함',bear:'곰 가죽 (방어형): 피해 절반, 맞은 만큼 받아치기, 에워쌈에 강함'};
+function startPick(){showPick('어떤 둔갑으로 시작할까? (나머지 둘은 레벨업 때 배울 수 있다)',['rabbit','tiger','bear'].map(k=>({id:'S_'+k,n:'시작: '+PT[k].n,d:LN[k],max:1,f:()=>{G.learned.push(k);G.start=PT[k].n;}})));}
+const learnOpt=k=>({id:'L_'+k,k,n:'새 둔갑 배우기: '+PT[k].n,d:LN[k],max:1,f:()=>{G.learned.push(k);say(PT[k].n+' 둔갑을 배웠다! ('+(['rabbit','tiger','bear'].indexOf(k)+1)+'번 키)');}});
+function rects(fox){const r=G.bar>0?[...WALLS,BAR]:[...WALLS];return r;}
+function blocked(x,y,r,fox){if(x<r||y<r||x>WW-r||y>WH-r)return true;for(const w of rects(fox))if(x+r>w.x&&x-r<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h)return true;return false;}
+function mv(o,dx,dy,r,fox){if(!blocked(o.x+dx,o.y,r,fox))o.x+=dx;if(!blocked(o.x,o.y+dy,r,fox))o.y+=dy;}
+function say(t){G.msg.unshift({t,life:3.5});}
+function toggle(k){const f=G.fox;if(G.over||G.paused||f.swap>0)return;if(!G.learned.includes(k)){say('아직 배우지 않은 둔갑이다 (레벨업 때 배운다).');return;}
+ let np=has(k)?[]:[k];if(np.length&&!f.parts.length&&f.ki<KNEED){say('기운이 모자라다 (3 필요).');return;}
+ const old=f.parts;f.parts=np;if(blocked(f.x,f.y,rad(),true)){f.parts=old;say('여기선 그렇게 바꿀 수 없다.');return;}
+ if(old[0]==='bear'&&np[0]!=='bear')burst();
+ f.swap=1;G.swaps++;G.fx.push({x:f.x,y:f.y,r:34,t:.3,c:has(k)?PT[k].col:'#f08a3c'});renderForms();}
+function renderForms(){const f=G.fox;
+ $('slots').textContent=`지금 부위: ${f.parts[0]?PT[f.parts[0]].n+' → '+{rabbit:'잔 여우불 빠른 연사',tiger:'큰 여우불 꿰뚫기',bear:'여우불이 몸 둘레를 돎'}[f.parts[0]]:'없음 → 기본 여우불'}`;
+ $('forms').innerHTML=`<button class="bt" data-k="spell" ${G.spell?'':'disabled style="opacity:.4"'}>4 ${SP.name}${G.spell?(G.scd>0?' ('+Math.ceil(G.scd)+'초)':' · 준비'):' (아직 못 배움)'}</button>`+Object.keys(PT).map((k,i)=>`<button class="bt ${has(k)?'on':''}" data-k="${k}" ${G.learned.includes(k)?'':'disabled style="opacity:.4"'}>${i+1} ${PT[k].n} · ${PT[k].t}${G.learned.includes(k)?'':' (아직 못 배움)'}</button>`).join('');}
+$('forms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.k==='spell')cast();else toggle(b.dataset.k);}});
+function add(k,x,y){const m=MO[k],hp=Math.ceil(m.hp*(1+G.t/200)*(1+.4*(G.floor-1)));const e={k,x,y,hp,max:hp,hit:0,kb:{x:0,y:0}};G.en.push(e);return e;}
+const side=y=>Math.sign(y-925);
+function warnEv(){const f=G.fox,ty=G.evN%2?'ring':'line';G.evN++;
+ if(ty==='line'){let a=0;for(let i=0;i<20;i++){a=Math.random()*6.28;const x=f.x+Math.cos(a)*460,y=f.y+Math.sin(a)*460;if(x>40&&x<WW-40&&y>40&&y<WH-40&&side(y)===side(f.y))break;}
+  G.warn={ty,a,x:f.x,y:f.y,t:1.8};say('한 줄로 돌진해 온다! (꿰뚫는 불이 유리)');}
+ else{G.warn={ty,x:f.x,y:f.y,t:1.8};say('사방에서 떼가 에워싼다! (둘레 불이 유리)');}
+ G.evs.push(ty);}
+function fireEv(w){if(w.ty==='line'){const ux=Math.cos(w.a),uy=Math.sin(w.a);const has_=G.learned.includes('tiger'),nl=has_?7:4,vs=has_?230:170;w.soft=!has_;for(let i=0;i<nl;i++){const x=w.x+ux*(460+i*36),y=w.y+uy*(460+i*36);if(blocked(x,y,16)||side(y)!==side(w.y))continue;const e=add('run',x,y);e.chg={vx:-ux*vs,vy:-uy*vs,t:4*230/vs};}}
+ else{const n=G.learned.includes('bear')?12:7;for(let i=0;i<n;i++){const a=i/n*6.28,x=w.x+Math.cos(a)*320,y=w.y+Math.sin(a)*320;if(blocked(x,y,17)||side(y)!==side(w.y))continue;add('blob',x,y);}}}
+function spawn(){const t=G.t,f=G.fox,r=Math.random();let k='blob',n=1;
+ if(t>10&&r<.18){k='rab';n=3;}else if(t>25&&r<.28)k='tig';else if(t>12&&r<.5)k='shell';else if(t>22&&r<.66)k='ghost';
+ for(let i=0;i<14;i++){const a=Math.random()*6.28,R=420,x=f.x+Math.cos(a)*R,y=f.y+Math.sin(a)*R;
+  if(!blocked(x,y,22)&&Math.sign(y-925)===Math.sign(f.y-925)){for(let j=0;j<n;j++)add(k,x+j*22,y+j*10);return;}}}
+function hurtE(e,n,kx=0,ky=0){e.hp-=n;e.hit=.12;e.kb.x+=kx;e.kb.y+=ky;if(e.hp<=0&&!e.dead){e.dead=true;G.kills[e.k]=(G.kills[e.k]||0)+1;gainXP(XPV[e.k]||1);}}
+function hitBar(n){if(G.bar<=0)return;G.bar-=n;if(G.bar<=0){G.bar=0;say('나무 막이가 부서졌다.');}}
+const nearBar=(x,y,R)=>G.bar>0&&x+R>BAR.x&&x-R<BAR.x+BAR.w&&y+R>BAR.y&&y-R<BAR.y+BAR.h;
+function burst(){const f=G.fox,n=f.store||0;f.store=0;const R2=230+G.up.bR,dmg=3+(3+G.up.bP)*n;let k=0;
+ for(const e of G.en){const d=dist(e,f)||1;if(d<R2+MO[e.k].r){hurtE(e,dmg,(e.x-f.x)/d*600,(e.y-f.y)/d*600);k++;}}
+ if(nearBar(f.x,f.y,R2))hitBar(dmg);G.fx.push({x:f.x,y:f.y,r:R2,t:.45,c:'#8b5a3c'},{x:f.x,y:f.y,r:R2*.6,t:.35,c:'#e8902a'});G.shake=.25+.05*n;say(`받아치기! 모은 힘 ${n} → ${dmg}피해, ${k}마리`);G.bursts=(G.bursts||0)+1;}
+function hurtFox(n){const f=G.fox;if(f.inv>0)return;if(has('bear')){n/=2;f.store=Math.min(6,(f.store||0)+1);G.fx.push({x:f.x,y:f.y,r:rad()+14,t:.25,c:'#8b5a3c'});}f.hp-=n;f.inv=has('bear')?.6:1;if(f.hp<=0)end(false);}
+function nextFloor(){if(G.floor>=FLOORS){end(true);return;}G.floor++;const f=G.fox;
+ Object.assign(G,{t:0,en:[],shots:[],bar:18,open:false,spawn:2,nextEv:15,warn:null,low:null,banner:3});f.x=600;f.y=1450;f.hp=Math.min(f.max,f.hp+1);f.store=0;
+ say(`${G.floor}층. 적이 더 단단해졌다. 체력 1 회복.`);}
+function gainXP(n){G.xp+=n;if(G.lv<XPN.length&&G.xp>=XPN[G.lv]){G.lv++;offer();}}
+const spellOpt=()=>({id:'L_spell',k:'spell',n:'도술 배우기: '+SP.name,d:'4번(또는 Q): 근처 센 적 셋을 힘없는 생쥐로 바꾼다. 기운 '+SP.cost+', 재사용 '+SP.cd+'초',max:1,f:()=>{G.spell=true;say(SP.name+' 도술을 배웠다! (4번 또는 Q)');}});
+function cast(){const f=G.fox;if(G.over||G.paused||G.choice)return;if(!G.spell){say('아직 배우지 않은 도술이다 (레벨업 때 배운다).');return;}if(G.scd>0){say('도술을 다시 쓰려면 '+Math.ceil(G.scd)+'초.');return;}if(f.ki<SP.cost){say('기운이 모자라다 ('+SP.cost+' 필요).');return;}
+ const t=G.en.filter(e=>!e.dead&&e.k!=='mouse'&&dist(e,f)<SP.rng).sort((a,b)=>b.max*MO[b.k].dmg-a.max*MO[a.k].dmg).slice(0,SP.n);G.fx.push({x:f.x,y:f.y,r:SP.rng,t:.35,c:'#9b59d0'});
+ if(!t.length){say('근처에 바꿀 적이 없다.');return;}f.ki-=SP.cost;G.scd=SP.cd;G.casts=(G.casts||0)+1;
+ for(const e of t){G.turned=(G.turned||{});G.turned[e.k]=(G.turned[e.k]||0)+1;e.k='mouse';e.hp=1;e.max=1;e.chg=null;e.stun=0;G.fx.push({x:e.x,y:e.y,r:26,t:.4,c:'#9b59d0'});}say(`${SP.name}! ${t.length}마리가 생쥐가 됐다.`);}
+function offer(){const L=['rabbit','tiger','bear'].filter(k=>!G.learned.includes(k)).map(learnOpt);if(!G.spell&&G.lv>=3)L.push(spellOpt());const pool=UP.filter(u=>(G.got[u.id]||0)<u.max&&(u.k==='all'||G.learned.includes(u.k)));const c=[];
+ const si=L.findIndex(u=>u.id==='L_spell');if(si>=0)c.push(L.splice(si,1)[0]);
+ if(L.length)c.push(L.splice(Math.floor(Math.random()*L.length),1)[0]);const rest=[...L,...pool];while(c.length<3&&rest.length)c.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);c.sort(()=>Math.random()-.5);if(!c.length)return;showPick(`레벨 ${G.lv}! 하나 고르기`,c);}
+function showPick(title,c){G.choice=c;
+ $('pick').innerHTML=`<div class="big">${title}</div>`+c.map((u,i)=>`<button class="bt pri" data-i="${i}" style="min-width:320px;text-align:left"><b>${i+1}. ${u.n}</b> (${G.got[u.id]||0}/${u.max})<br><span class="small">${u.d}</span></button>`).join('')+`<p class="small" style="margin:0">숫자 키 1·2·3 또는 눌러서 고르기. 고르는 동안 멈춤.</p>`;$('pick').hidden=false;}
+function choose(i){const u=G.choice&&G.choice[i];if(!u)return;u.f();G.got[u.id]=(G.got[u.id]||0)+1;G.picks=(G.picks||[]);G.picks.push(u.n);G.choice=null;$('pick').hidden=true;cv.focus();}
+function end(win){G.over=true;const s=fmt(G.tt);
+ const use=Object.entries(G.use).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${Math.round(v)}초`).join(', ');
+ const kills=Object.entries(G.kills).map(([k,v])=>`${MO[k].n} ${v}`).join('/');
+ G.result=`3층 도술판 · ${win?'3층까지 모두 넘음':`${G.floor}층에서 쓰러짐`} · 총 ${s} · 시작 ${G.start||'-'} · 레벨 ${G.lv} · 고른 것 ${(G.picks||[]).join(', ')||'없음'} · 아래 벽 ${G.low||'못 넘음'} · 갈아 끼움 ${G.swaps}번 · 조합별 ${use} · 받아치기 ${G.bursts||0}번 · 도술 ${G.casts||0}번(바꾼 적 ${Object.entries(G.turned||{}).map(([k,v])=>MO[k].n+' '+v).join('/')||'없음'}) · 사건 ${G.evs.map(x=>x==='line'?'돌진':'에워쌈').join(',')} · 처치 ${kills}`;
+ $('recsum').textContent=G.result;$('recsum').className='';
+ $('dead').innerHTML=`<div class="big">${win?'3층을 모두 올랐다':`${G.floor}층에서 쓰러졌다`}</div><p style="margin:0 16px">총 ${s} · 레벨 ${G.lv}${win?'':' · 처음(1층, 레벨 1)부터 다시'}</p><div><button class="bt" id="again">1층부터 다시 (R)</button></div>`;
+ $('dead').hidden=false;$('again').onclick=newGame;}
+function step(dt){
+ const f=G.fox,R=rad();G.t+=dt;G.tt+=dt;G.shake=Math.max(0,(G.shake||0)-dt);G.scd=Math.max(0,(G.scd||0)-dt);G.banner-=dt;f.inv-=dt;f.swap-=dt;for(const k in G.cd)G.cd[k]-=dt;const cb=combo();G.use[cb]=(G.use[cb]||0)+dt;
+ let vx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),vy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(drag){vx=drag.x;vy=drag.y;}
+ const L=Math.hypot(vx,vy);f.mov=L>.1;if(L>.1){mv(f,vx/L*spd()*dt,vy/L*spd()*dt,R,true);f.fx=vx/L;f.fy=vy/L;}
+ if(!G.low&&f.y<890)G.low=f.x<LEDGE.x+LEDGE.w+20?'왼쪽 틈':'나무 막이';
+ G.nextEv-=dt;if(G.nextEv<=0&&G.t<CLEAR+20){warnEv();G.nextEv=14;}
+ if(G.warn){G.warn.t-=dt;if(G.warn.t<=0){fireEv(G.warn);G.warn=null;}}
+ G.spawn-=dt;if(G.spawn<=0){spawn();if(G.t>50)spawn();G.spawn=Math.max(1.9,3.3-G.t/90)/(1+.15*(G.floor-1));}
+ if(f.parts.length){f.ki-=dt*Math.max(.3,G.D[f.parts[0]]);if(f.ki<=0){f.ki=0;const old=f.parts;f.parts=[];if(blocked(f.x,f.y,rad(),true))f.parts=old;else{say('기운이 다해 둔갑이 풀렸다.');if(old[0]==='bear')burst();G.fx.push({x:f.x,y:f.y,r:34,t:.3,c:'#f08a3c'});}}}
+ else f.ki=Math.min(G.kmax,f.ki+dt*KREG);
+ const FT=G.F[f.parts[0]||'fox'];
+ if(FT.orbit){f.orb=(f.orb||0)+dt*4;for(let o=0;o<G.up.orb;o++){const a=f.orb+o*6.283/G.up.orb,ox=f.x+Math.cos(a)*(R+40),oy=f.y+Math.sin(a)*(R+40);
+   for(const e of G.en)if(!e.dead&&(e.oc||0)<=G.t&&Math.hypot(e.x-ox,e.y-oy)<MO[e.k].r+11){const d=dist(e,f)||1;hurtE(e,FT.dmg,(e.x-f.x)/d*380,(e.y-f.y)/d*380);e.oc=G.t+.35;}
+   if(nearBar(ox,oy,11)&&(G.boc||0)<=G.t){hitBar(1);G.boc=G.t+.35;}}}
+ else if(G.cd.fire<=0){const tg=G.en.filter(e=>dist(e,f)<FT.rng).sort((a,b)=>dist(a,f)-dist(b,f))[0];let tx,ty;
+  if(tg){tx=tg.x;ty=tg.y;}else if(G.bar>0&&Math.hypot(f.x-(BAR.x+60),f.y-925)<220){tx=BAR.x+60;ty=925;}
+  if(tx!=null){const d=Math.hypot(tx-f.x,ty-f.y)||1,sp=FT.sp,jit=FT.jit||0,a=Math.atan2(ty-f.y,tx-f.x)+(Math.random()-.5)*jit;
+   G.shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:FT.life,dmg:FT.dmg,r:FT.r,pierce:FT.pierce,kb:FT.kb,heavy:FT.heavy,hit:new Set()});if(FT.heavy){mv(f,-Math.cos(a)*6,-Math.sin(a)*6,R,true);G.shake=Math.max(G.shake||0,.06);}G.cd.fire=FT.cd;}}
+ for(const e of G.en){const s=MO[e.k];e.hit-=dt;const d=dist(e,f)||1,sp=s.sp*(1+G.t/300);
+  if(e.stun>0){e.stun-=dt;}else if(e.chg){e.chg.t-=dt;mv(e,e.chg.vx*dt,e.chg.vy*dt,s.r);if(e.chg.t<=0)e.chg=null;}else mv(e,(f.x-e.x)/d*sp*dt,(f.y-e.y)/d*sp*dt,s.r);mv(e,e.kb.x*dt,e.kb.y*dt,s.r);e.kb.x*=Math.pow(.02,dt);e.kb.y*=Math.pow(.02,dt);
+  if(d<s.r+R&&s.dmg>0)hurtFox(s.dmg);}
+ for(let i=0;i<G.en.length;i++)for(let k=i+1;k<G.en.length;k++){const a=G.en[i],b=G.en[k],dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy);if(dd>0&&dd<32){const p=(32-dd)/2/dd;if(!blocked(a.x-dx*p,a.y-dy*p,14)){a.x-=dx*p;a.y-=dy*p;}if(!blocked(b.x+dx*p,b.y+dy*p,14)){b.x+=dx*p;b.y+=dy*p;}}}
+ for(const s of G.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
+  if(nearBar(s.x,s.y,s.r)){hitBar(s.pierce?3:1);s.t=0;continue;}if(blocked(s.x,s.y,2)){s.t=0;continue;}
+  for(const e of G.en)if(!e.dead&&!s.hit.has(e)&&Math.hypot(e.x-s.x,e.y-s.y)<MO[e.k].r+s.r){hurtE(e,s.dmg,s.vx*(s.kb||.15),s.vy*(s.kb||.15));s.hit.add(e);if(s.heavy){G.shake=Math.max(G.shake||0,.14);e.stun=.4;G.fx.push({x:e.x,y:e.y,r:30,t:.18,c:'#e0a800'});}if(!s.pierce){s.t=0;break;}}}
+ G.shots=G.shots.filter(s=>s.t>0);G.en=G.en.filter(e=>!e.dead&&dist(e,f)<900);
+ for(const x of G.fx)x.t-=dt;G.fx=G.fx.filter(x=>x.t>0);for(const m of G.msg)m.life-=dt;G.msg=G.msg.filter(m=>m.life>0);
+ if(G.t>=CLEAR&&!G.open){G.open=true;say('계단이 열렸다.');}
+ if(G.open&&dist(f,STAIR)<40)nextFloor();}
+function drawFox(f){const R=rad();
+ if(has('rabbit')){g.fillStyle='#f5f1ea';g.strokeStyle='#16202c';g.lineWidth=2.5;for(const s of[-1,1]){g.beginPath();g.ellipse(f.x+s*R*.55-f.fx*R*.7,f.y-f.fy*R*.7+R*.2,7,13,Math.atan2(f.fy,f.fx)+1.57,0,7);g.fill();g.stroke();}}
+ g.fillStyle=f.inv>0&&Math.floor(G.t*20)%2?'#fff':'#f08a3c';g.strokeStyle='#16202c';g.lineWidth=3;g.beginPath();g.arc(f.x,f.y,R,0,7);g.fill();g.stroke();
+ if(has('bear')){g.strokeStyle='#8b5a3c';g.lineWidth=7;g.beginPath();g.arc(f.x,f.y,R-3,0,7);g.stroke();if(false){const a=G.t*12;g.lineWidth=4;g.beginPath();g.moveTo(f.x+Math.cos(a)*R,f.y+Math.sin(a)*R);g.lineTo(f.x-Math.cos(a)*R,f.y-Math.sin(a)*R);g.stroke();}}
+ g.fillStyle='#16202c';g.font=`${R}px "Black Han Sans",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('여',f.x,f.y+1);
+ if(has('tiger')){g.fillStyle='#f3c43b';g.strokeStyle='#16202c';g.lineWidth=2;for(const s of[-1,0,1]){const bx=f.x+f.fx*(R+2)-f.fy*s*8,by=f.y+f.fy*(R+2)+f.fx*s*8;g.beginPath();g.moveTo(bx+f.fx*12,by+f.fy*12);g.lineTo(bx-f.fy*4,by+f.fx*4);g.lineTo(bx+f.fy*4,by-f.fx*4);g.closePath();g.fill();g.stroke();}}
+ else{g.fillStyle='#16202c';g.beginPath();g.moveTo(f.x+f.fx*(R+7),f.y+f.fy*(R+7));g.lineTo(f.x+f.fx*R-f.fy*6,f.y+f.fy*R+f.fx*6);g.lineTo(f.x+f.fx*R+f.fy*6,f.y+f.fy*R-f.fx*6);g.fill();}}
+function draw(){
+ const f=G.fox;let cx=Math.min(Math.max(f.x,W/2/Z),WW-W/2/Z),cy=Math.min(Math.max(f.y,W/2/Z),WH-W/2/Z);
+ if(G.shake>0){const m=10*Math.min(1,G.shake/.15);cx+=(Math.random()-.5)*m;cy+=(Math.random()-.5)*m;}
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#e9dcc4';g.fillRect(0,0,W,W);g.setTransform(Z,0,0,Z,W/2-cx*Z,W/2-cy*Z);
+ g.fillStyle='#f7efe0';g.fillRect(0,0,WW,WH);g.strokeStyle='#e4d6bd';g.lineWidth=2;g.beginPath();for(let y=0;y<=WH;y+=60){g.moveTo(0,y);g.lineTo(WW,y);}g.stroke();
+ g.fillStyle='#8a5a34';g.strokeStyle='#5e3b20';g.lineWidth=3;for(const w of WALLS){g.fillRect(w.x,w.y,w.w,w.h);g.strokeRect(w.x,w.y,w.w,w.h);}
+ g.fillStyle='#16202c';g.font='18px "Black Han Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('열린 틈',LEDGE.x+80,985);
+ if(G.bar>0){g.fillStyle='#c08a4a';g.fillRect(BAR.x,BAR.y,BAR.w,BAR.h);g.strokeStyle='#5e3b20';for(let i=0;i<5;i++){g.beginPath();g.moveTo(BAR.x+i*24,BAR.y);g.lineTo(BAR.x+i*24+24,BAR.y+BAR.h);g.stroke();}
+  g.fillStyle='#cfd6de';g.fillRect(BAR.x,BAR.y+56,BAR.w,8);g.fillStyle='#8a5a34';g.fillRect(BAR.x,BAR.y+56,BAR.w*G.bar/18,8);g.fillStyle='#16202c';g.fillText('나무 막이',BAR.x+60,990);}
+ g.fillStyle=G.open?'#e8902a':'#bfb3a0';for(let i=0;i<4;i++)g.fillRect(STAIR.x-50+i*6,STAIR.y-30+i*15,100-i*12,13);
+ g.fillStyle='#16202c';g.font='20px "Black Han Sans",sans-serif';g.fillText(G.open?'계단 열림':`계단 ${Math.ceil(CLEAR-G.t)}초 뒤`,STAIR.x,STAIR.y+50);
+ for(const x of G.fx){g.globalAlpha=Math.min(1,x.t*3);g.strokeStyle=x.c;g.lineWidth=5;g.beginPath();g.arc(x.x,x.y,x.r,0,7);g.stroke();g.globalAlpha=1;}
+ if(G.warn){const w=G.warn;g.globalAlpha=.35+.35*Math.abs(Math.sin(G.t*10));g.strokeStyle='#d8342b';g.lineWidth=6;g.setLineDash([16,10]);
+  if(w.ty==='line'){const ux=Math.cos(w.a),uy=Math.sin(w.a);g.beginPath();g.moveTo(w.x+ux*700,w.y+uy*700);g.lineTo(w.x-ux*200,w.y-uy*200);g.stroke();g.setLineDash([]);g.fillStyle='#d8342b';g.beginPath();g.moveTo(w.x+ux*150,w.y+uy*150);g.lineTo(w.x+ux*190-uy*20,w.y+uy*190+ux*20);g.lineTo(w.x+ux*190+uy*20,w.y+uy*190-ux*20);g.fill();}
+  else{g.beginPath();g.arc(w.x,w.y,320,0,7);g.stroke();g.setLineDash([]);}
+  g.globalAlpha=1;}
+ for(const e of G.en){const s=MO[e.k],col=e.hit>0?'#d8342b':s.col;g.lineWidth=3;g.strokeStyle='#16202c';
+  if(e.k==='blob'){g.fillStyle=col;g.beginPath();g.ellipse(e.x,e.y+2,s.r+3,s.r-2,0,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(e.x-5,e.y-2,3,0,7);g.arc(e.x+5,e.y-2,3,0,7);g.fill();}
+  else if(e.k==='shell'){g.fillStyle=col;g.beginPath();for(let i=0;i<6;i++){const a=i/6*6.28-1.57;g.lineTo(e.x+Math.cos(a)*s.r,e.y+Math.sin(a)*s.r);}g.closePath();g.fill();g.lineWidth=5;g.stroke();}
+  else if(e.k==='ghost'){g.globalAlpha=.55;g.fillStyle=col;g.beginPath();g.arc(e.x,e.y-3,s.r,3.14,0);g.lineTo(e.x+s.r,e.y+s.r);g.lineTo(e.x-s.r,e.y+s.r);g.closePath();g.fill();g.setLineDash([4,3]);g.stroke();g.setLineDash([]);g.globalAlpha=1;}
+  else{g.fillStyle=col;g.beginPath();g.arc(e.x,e.y,s.r,0,7);g.fill();g.strokeStyle='#d8342b';g.stroke();g.fillStyle='#16202c';g.font=`${s.r}px "Black Han Sans",sans-serif`;g.fillText(s.c,e.x,e.y+1);}}
+ g.fillStyle='#e8902a';for(const s of G.shots){g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();}
+ if(has('bear')){for(let o=0;o<G.up.orb;o++){const a=(f.orb||0)+o*6.283/G.up.orb,R2=rad()+40;g.fillStyle='#e8902a';g.strokeStyle='#b8501a';g.lineWidth=3;g.beginPath();g.arc(f.x+Math.cos(a)*R2,f.y+Math.sin(a)*R2,11,0,7);g.fill();g.stroke();}}
+ drawFox(f);
+ g.setTransform(1,0,0,1,0,0);
+ for(let i=0;i<f.max;i++){g.fillStyle='#cfd6de';g.beginPath();g.arc(30+i*30,30,11,0,7);g.fill();if(i<f.hp){g.fillStyle='#d8342b';g.beginPath();if(f.hp<i+1)g.arc(30+i*30,30,11,1.57,4.71);else g.arc(30+i*30,30,11,0,7);g.fill();}}
+ g.fillStyle='#cfd6de';g.fillRect(19,50,15*G.kmax,12);g.fillStyle=f.parts.length?'#3b7dd8':(f.ki<KNEED?'#9aa6b2':'#6aa0e8');g.fillRect(19,50,15*f.ki,12);g.fillStyle='#16202c';g.fillRect(19+15*KNEED-1,46,2,20);g.strokeStyle='#16202c';g.lineWidth=2;g.strokeRect(19,50,15*G.kmax,12);
+ g.font='16px "Black Han Sans",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(f.parts.length?'둔갑 중: 기운이 준다':(f.ki<KNEED?'기운 모으는 중':'둔갑 가능'),28+15*G.kmax,57);
+ g.textAlign='center';g.textBaseline='middle';
+ if(G.banner>0){g.globalAlpha=Math.min(1,G.banner);g.fillStyle='rgba(22,32,44,.85)';g.fillRect(60,760,W-120,130);g.fillStyle='#fff';g.font='28px "Black Han Sans",sans-serif';g.fillText('여우불은 늘 나간다. 둔갑하면 여우불이 바뀐다',W/2,790);g.font='22px "Gowun Dodum",sans-serif';g.fillText('토끼 뒷다리 = 스피드, 호랑이 앞발 = 공격, 곰 가죽 = 방어',W/2,830);g.fillText('1분 뒤 계단이 열린다..',W/2,862);g.globalAlpha=1;}
+ G.msg.slice(0,3).forEach((m,i)=>{g.globalAlpha=Math.min(1,m.life);g.font='24px "Black Han Sans",sans-serif';const tw=g.measureText(m.t).width+24;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W/2-tw/2,64+i*38,tw,32);g.fillStyle='#16202c';g.fillText(m.t,W/2,81+i*38);g.globalAlpha=1;});
+ if(G.paused&&!G.over){g.fillStyle='rgba(22,32,44,.5)';g.fillRect(0,0,W,W);g.fillStyle='#fff';g.font='60px "Black Han Sans",sans-serif';g.fillText('멈춤',W/2,W/2);}}
+let hud=0;
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(!G.over&&!G.paused&&!G.choice)step(dt);draw();
+ hud-=dt;if(hud<=0){hud=.25;$('time').textContent=`${G.floor}층 ${fmt(G.t)}`;renderForms();
+  $('stat').innerHTML=[`체력 ${+G.fox.hp.toFixed(1)}/${G.fox.max}`,`레벨 ${G.lv} (경험 ${G.xp}/${XPN[G.lv]??'최대'})`,`기운 ${G.fox.ki.toFixed(1)}/${G.kmax}`,`곰 모은 힘 ${G.fox.store||0}/6`,`도술: ${G.spell?(G.scd>0?Math.ceil(G.scd)+'초 뒤':'준비'):'못 배움'}`,`지금: ${combo()}`,`나무 막이 ${G.bar>0?G.bar+'/18':'부서짐'}`,G.t<CLEAR?`계단 열리기까지 ${Math.ceil(CLEAR-G.t)}초`:'계단 열림'].map(x=>`<li>${x}</li>`).join('');}
+ requestAnimationFrame(loop);}
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=e.key.toLowerCase();
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;
+ if(G.choice){if('123'.includes(k))choose(+k-1);return;}
+ if(k==='4'||k==='q')cast();
+ if(k==='1')toggle('rabbit');if(k==='2')toggle('tiger');if(k==='3')toggle('bear');
+ if(k==='p')togglePause();if(k==='r'&&G.over)newGame();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});addEventListener('blur',()=>{keys={};});
+function togglePause(){if(G.over)return;G.paused=!G.paused;$('pause').textContent=G.paused?'계속':'멈춤';}
+$('pause').addEventListener('click',togglePause);$('restart').addEventListener('click',newGame);
+const ptr=e=>{const r=cv.getBoundingClientRect();drag={x:(e.clientX-r.left)/r.width-.5,y:(e.clientY-r.top)/r.height-.5};};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr(e);});cv.addEventListener('pointermove',e=>{if(drag)ptr(e);});
+cv.addEventListener('pointerup',()=>{drag=null;});cv.addEventListener('pointercancel',()=>{drag=null;});
+$('copy').addEventListener('click',async()=>{const t=`${G.result||'3층 도술판 · 진행 중'}\n다시 하고 싶음: ${$('q1').value}\n시작 둔갑: ${$('q2').value}\n층 느낌: ${$('q3').value}\n도술: ${$('q5').value}\n메모: ${$('q4').value}`;
+ $('out').hidden=false;$('out').value=t;$('copied').textContent='아래 글을 복사해 주세요.';try{await navigator.clipboard.writeText(t);$('copied').textContent='복사했다.';}catch(e){}});
+newGame();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

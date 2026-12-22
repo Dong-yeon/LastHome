@@ -1,0 +1,65 @@
+// 모든 수치는 시험값. 숫자를 바꾸면 `node web/tools/bot.js`로 다시 확인한다.
+// <script>로도, Node의 require로도 읽히도록 전역 J 하나에 붙인다 (file://에서는 ES 모듈이 막힌다).
+globalThis.J = globalThis.J || {};
+(function (J) {
+'use strict';
+
+J.MAP = {
+  w: 1200, h: 1600,
+  walls: [{x: 0, y: 900, w: 220, h: 50}, {x: 380, y: 900, w: 460, h: 50}, {x: 960, y: 900, w: 240, h: 50}],
+  ledge: {x: 220, y: 900, w: 160, h: 50},
+  bar: {x: 840, y: 900, w: 120, h: 50}, barHp: 18,
+  start: {x: 600, y: 1450},
+  exit: {x: 600, y: 150},
+  restExit: {x: 380, y: 150}, hardExit: {x: 820, y: 150},
+};
+
+J.CLEAR = 60;            // 버티는 시간(초)
+J.EVENT = {first: 15, every: 14, warn: 1.8};
+J.KI = {max: 10, regen: .8, need: 3};
+J.FORMS = ['rabbit', 'tiger', 'bear'];
+J.DRAIN = {rabbit: 1.6, tiger: .9, bear: .9};
+J.FIRE = {
+  fox: {dmg: 2, cd: .45, sp: 420, r: 6, life: 1.1, rng: 420},
+  rabbit: {dmg: 1, cd: .24, sp: 620, r: 4, life: .8, rng: 380, jit: .25},
+  tiger: {dmg: 8, cd: .75, sp: 340, r: 16, life: 1.4, rng: 460, pierce: 1, kb: 1.3, heavy: 1},
+  bear: {dmg: 2, orbit: 1},
+};
+J.SPELL = {cost: 4, cd: 6, rng: 280, n: 3, name: '둔갑 씌우기'};
+J.XP_NEED = [0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150];
+J.XP = {blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
+
+J.PART = {
+  rabbit: {n: '토끼 뒷다리', t: '스피드', col: '#f5f1ea', fire: '잔 여우불 빠른 연사', d: '빠른 발, 잔 여우불 연사, 빠르게 빠져나가기'},
+  tiger: {n: '호랑이 앞발', t: '공격', col: '#f3c43b', fire: '큰 여우불 꿰뚫기', d: '크게 꿰뚫는 한 방 불, 돌진에 강함'},
+  bear: {n: '곰 가죽', t: '방어', col: '#8b5a3c', fire: '여우불이 몸 둘레를 돎', d: '피해 절반, 맞은 만큼 받아치기, 에워쌈에 강함'},
+};
+
+J.MOB = {
+  mouse: {n: '생쥐', hp: 1, sp: 40, r: 10, col: '#c9b8a6', dmg: 0, c: '쥐'},
+  run: {n: '돌진이', hp: 5, sp: 70, r: 16, col: '#c0563a', dmg: 1, c: '돌'},
+  blob: {n: '몽글이', hp: 3, sp: 70, r: 17, col: '#4a4458', dmg: 1},
+  shell: {n: '단단이', hp: 8, sp: 42, r: 18, col: '#7d8590', dmg: 1},
+  ghost: {n: '흐릿이', hp: 2, sp: 115, r: 17, col: '#9ec5e8', dmg: 1},
+  rab: {n: '토끼', hp: 2, sp: 150, r: 13, col: '#f5f1ea', dmg: 1, c: '토'},
+  tig: {n: '호랑이', hp: 6, sp: 95, r: 21, col: '#f3c43b', dmg: 2, c: '호'},
+};
+
+// 구간의 적 섞음. 값은 누적 확률이고 남는 몫은 몽글이다. [고를 적, 누적 확률, 나오기 시작하는 시각, 한 번에 나오는 수]
+J.MIX = {
+  even: {n: '고루 섞임', t: [['rab', .18, 10, 3], ['tig', .28, 25, 1], ['shell', .5, 12, 1], ['ghost', .66, 22, 1]]},
+  tough: {n: '단단한 적 많음', t: [['rab', .08, 10, 3], ['tig', .2, 25, 1], ['shell', .62, 6, 1], ['ghost', .7, 22, 1]]},
+  quick: {n: '빠른 적 많음', t: [['rab', .3, 8, 3], ['tig', .36, 25, 1], ['shell', .44, 12, 1], ['ghost', .76, 10, 1]]},
+};
+J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
+
+// hpUp·rateUp: 구간마다 적 체력·나오는 빈도가 느는 몫
+J.MODES = {
+  // 12/15 '둔갑 씌우기 도술 3층 시험판'과 규칙·수치가 같다. test/parity.test.js가 지킨다.
+  short: {n: '3구간 판', d: '12/15 시험판 그대로', floors: 3, hpUp: .4, rateUp: .15},
+  // 설계서 v0의 P1 제안을 넣은 판.
+  long: {n: '5구간 판', d: '갈림길·겹침·새 카드', floors: 5, hpUp: .25, rateUp: .1, fork: true, newCards: true, planned: true},
+};
+J.FORK = {restHeal: 2, hardHeal: 1, hardEvery: 3};   // hardEvery: 적이 나올 때마다 세어 이만큼마다 센 적 하나 추가
+J.RELEASE = {hold: 2, dash: .8, dashSp: 1.6, shot: 2}; // hold초 넘게 둔갑해 있어야 풀이가 터진다 (켰다 끄기 반복 방지)
+})(globalThis.J);
