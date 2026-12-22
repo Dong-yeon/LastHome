@@ -25,7 +25,13 @@ function steer(G) {
 }
 const POLICY = {
   none() {},                                     // 시작 둔갑도 안 쓴다
-  start(G) { use(G, G.start); },                 // 시작 둔갑 하나만
+  start(G) { use(G, G.botForm || G.start); },    // 둔갑 하나만
+  swap(G) {                                      // 장착한 둔갑과 맨몸을 돌아가며 (바꿀 때 도술)
+    const f = G.fox, order = [...G.learned, null], next = order[(order.indexOf(f.form) + 1) % order.length];
+    if (f.swap > 0) return;
+    if (!f.form) { if (f.ki >= 5) J.toggle(G, next); return; }
+    if (f.held >= 2.5 || f.ki < 1) J.toggle(G, next || f.form);
+  },
   event(G) {                                     // 예고와 떼를 보고 바꾼다
     const near = G.en.filter(e => J.dist(e, G.fox) < 150).length, w = G.warns[0];
     const want = w ? (w.ty === 'line' ? 'tiger' : 'bear') : near >= 5 ? 'bear' : near >= 2 ? 'tiger' : null;
@@ -40,8 +46,8 @@ function act(G, policy, rnd) {
   if (G.spell && policy !== 'none' && G.spellCd <= 0 && G.fox.ki >= G.sp.cost &&
     G.en.filter(e => J.MOB[e.k].dmg && e.max >= 6 && J.dist(e, G.fox) < G.sp.rng).length >= 2) J.cast(G);
 }
-function play(modeId, {start = 0, policy = 'event', rnd, hardHp = 9, onFloor} = {}) {
-  const G = J.newGame(modeId, rnd); G.hardHp = hardHp;
+function play(modeId, {start = 0, policy = 'event', rnd, hardHp = 9, onFloor, form} = {}) {
+  const G = J.newGame(modeId, rnd); G.hardHp = hardHp; G.botForm = form;
   J.choose(G, start);
   let fl = 0;
   while (!G.over && G.total < 1500) {

@@ -20,6 +20,7 @@ function place(G, k, n) {   // 주인공 둘레 화면 밖, 벽의 같은 쪽
   for (let i = 0; i < 14; i++) {
     const a = G.rnd() * 6.28, x = f.x + Math.cos(a) * 420, y = f.y + Math.sin(a) * 420;
     if (blocked(G, x, y, 22) || side(y) !== side(f.y)) continue;
+    if (k === 'rab' && G.mode.rabWarn) { G.pend.push({k, n, x, y, t: 1}); return; }   // 1초 전 풀숲 흔들림 (설계서 v1 제안)
     for (let j = 0; j < n; j++) J.addEnemy(G, k, x + j * 22, y + j * 10);
     return;
   }
@@ -38,6 +39,7 @@ J.stepSpawn = (G, dt) => {
 
 // 구간 계획. 갈림길 팻말이 이 내용을 미리 보여 준다.
 J.makePlan = (G, floor, hard) => {
+  if (G.mode.events) return {mix: G.mode.mix, hard: false, events: [0, 1, 2, 3, 4].map(i => G.mode.events[i % G.mode.events.length])};
   if (!G.mode.planned) return {mix: 'even', hard: false, events: null};
   const one = () => G.rnd() < .5 ? 'line' : 'ring', last = floor === G.mode.floors;
   const events = last ? [one(), 'both', 'both', 'both', 'both'] : [one(), one(), one(), one(), one()];
@@ -89,12 +91,13 @@ J.stepEnemies = (G, dt) => {
   for (const e of G.en) {
     const s = J.MOB[e.k], d = dist(e, f) || 1, v = s.sp * (1 + G.t / 300);
     e.hit -= dt;
-    if (e.stun > 0) e.stun -= dt;
+    if (e.charm > 0) J.stepCharm(G, e, dt);
+    else if (e.stun > 0) e.stun -= dt;
     else if (e.chg) { e.chg.t -= dt; move(G, e, e.chg.vx * dt, e.chg.vy * dt, s.r); if (e.chg.t <= 0) e.chg = null; }
     else move(G, e, (f.x - e.x) / d * v * dt, (f.y - e.y) / d * v * dt, s.r);
     move(G, e, e.kb.x * dt, e.kb.y * dt, s.r);
     e.kb.x *= Math.pow(.02, dt); e.kb.y *= Math.pow(.02, dt);
-    if (d < s.r + R && s.dmg > 0) J.hurtFox(G, e);
+    if (d < s.r + R && s.dmg > 0 && !(e.charm > 0)) J.hurtFox(G, e);
   }
   for (let i = 0; i < G.en.length; i++) for (let k = i + 1; k < G.en.length; k++) {   // 서로 겹치지 않게
     const a = G.en[i], b = G.en[k], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy);

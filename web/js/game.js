@@ -9,19 +9,20 @@ J.newGame = (modeId, rnd = Math.random) => {
   const G = {
     modeId, mode: J.MODES[modeId], rnd, input: {x: 0, y: 0},
     t: 0, total: 0, floor: 1, over: false, win: false, cause: null,
-    fox: {...J.MAP.start, hp: 5, max: 5, inv: 0, fx: 0, fy: -1, form: null, held: 0, swap: 0, dash: 0, store: 0, orb: 0, ki: J.KI.max},
+    fox: {...J.MAP.start, hp: 5, max: 5, inv: 0, fx: 0, fy: -1, form: null, dive: 0, held: 0, swap: 0, dash: 0, store: 0, orb: 0, ki: J.KI.max},
     xp: 0, lv: 1, learned: [], got: {}, picks: [], start: null, choice: null, queue: [],
-    F: copy(J.FIRE), D: {...J.DRAIN}, sp: {...J.SPELL}, up: {rs: 0, bR: 0, bP: 0, orb: 3}, rel: {}, kmax: J.KI.max, kreg: J.KI.regen,
-    spell: false, spellCd: 0, fireCd: 0,
+    F: copy(J.FIRE), D: {...J.DRAIN}, sp: {...J.SPELL}, up: {rs: 0, bR: 0, bP: 0, orb: 3, dR: 0, dD: 0}, rel: {}, kmax: J.KI.max, kreg: J.KI.regen,
+    spell: false, spellCd: 0, fireCd: 0, spells: [], drops: [], pend: [],
     en: [], shots: [], warns: [], fx: [], msg: [], shake: 0, banner: 6,
     bar: J.MAP.barHp, barAt: 0, open: false, exits: [], spawnCd: 2, nextEv: J.EVENT.first, evN: 0, evFloor: 0, hardN: 0,
     // 기록
-    low: null, kills: {}, hits: {}, use: {}, swaps: 0, bursts: 0, releases: 0, casts: 0, turned: {}, evs: [], paths: [],
+    low: null, kills: {}, hits: {}, use: {}, swaps: 0, dives: 0, bursts: 0, releases: 0, casts: 0, turned: {}, evs: [], paths: [],
   };
   G.plan = J.makePlan(G, 1, false);
   planExits(G);
   const forms = G.mode.forms || J.FORMS;
-  G.choice = {title: G.mode.forms ? `${G.mode.n} · 장착하고 들어가기` : '어떤 둔갑으로 시작할까?', start: true, loadout: !!G.mode.forms, cards: forms.map(J.startCard)};
+  const enter = {id: 'S_load', k: forms[0], n: '들어가기', d: '장착: ' + forms.map(k => J.PART[k].n).join(', '), max: 1, f: G => { G.learned.push(...forms); G.start = forms[0]; }};
+  G.choice = {title: G.mode.forms ? `${G.mode.n} · 장착하고 들어가기` : '어떤 둔갑으로 시작할까?', start: true, loadout: !!G.mode.forms, cards: G.mode.forms ? [enter] : forms.map(J.startCard)};
   return G;
 };
 
@@ -67,8 +68,10 @@ J.step = (G, dt) => {
   J.stepSpawn(G, dt);
   J.stepKi(G, dt);
   J.stepFire(G, dt);
+  J.stepDive(G, dt);
   J.stepEnemies(G, dt);
   J.stepShots(G, dt);
+  if (G.mode.spells) J.stepSpells(G, dt);
   G.shots = G.shots.filter(s => s.t > 0);
   G.en = G.en.filter(e => !e.dead && J.dist(e, f) < 900);
   for (const o of G.fx) o.t -= dt;
@@ -91,6 +94,7 @@ J.record = G => ({
     ['고른 카드', G.picks.slice(1).join(' → ') || '없음'],
     ...(G.mode.fork ? [['고른 길', G.paths.map(p => p === 'rest' ? '쉬는 길' : '험한 길').join(' → ') || '없음']] : []),
     ['모습별 시간', list(G.use, k => k, n => Math.round(n) + '초')],
+    ...(G.mode.spells ? [['도술', G.spells.map(s => `${J.SPELLS[s.id].n} ${s.casts}번 (바꿀 때 ${s.sw})`).join(', ') || '없음']] : []),
     ['둔갑과 도술', `갈아 끼움 ${G.swaps}, 받아치기 ${G.bursts}, 풀이 ${G.releases}, 둔갑 씌우기 ${G.casts} (바꾼 적 ${list(G.turned, k => J.MOB[k].n)})`],
     ['사건', G.evs.map(e => J.EV_NAME[e]).join(', ') || '없음'],
     ['쓰러뜨린 적', list(G.kills, k => J.MOB[k].n)],

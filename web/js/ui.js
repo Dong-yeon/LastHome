@@ -11,7 +11,12 @@ const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
 let G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'ch1'), runs = store.get('runs', []);
 if (!J.MODES[modeId]) modeId = 'ch1';
 
-function start() { G = J.game = J.newGame(modeId); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
+// 칸 1~4: 챕터 판은 장착한 둔갑 뒤에 잠긴 칸, 다른 판은 둔갑 셋과 둔갑 씌우기
+const slots = () => J.MODES[modeId].forms ? [0, 1, 2, 3].map(i => J.MODES[modeId].forms[i] || 'locked') : [...J.FORMS, 'spell'];
+function buildSlots() {
+  $('forms').replaceChildren(...slots().map((k, i) => { const b = el('button', {className: 'bt', type: 'button', onclick: () => { act(k); cv.focus({preventScroll: true}); }}, el('b', {textContent: `${i + 1} ${k === 'spell' ? J.SPELL.name : k === 'locked' ? '빈 칸' : J.PART[k].n}`}), el('small')); b.dataset.k = k; return b; }));
+}
+function start() { buildSlots(); G = J.game = J.newGame(modeId); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
 
 // 코어의 상태가 바뀌면 겹쳐 뜨는 화면을 맞춘다.
 function sync() {
@@ -21,7 +26,7 @@ function sync() {
   const f = G.fox;
   document.querySelectorAll('#forms button').forEach(b => {
     const k = b.dataset.k, spell = k === 'spell', known = spell ? G.spell : G.learned.includes(k);
-    const locked = spell ? G.mode.noSpell : G.mode.forms && !G.mode.forms.includes(k);
+    const locked = k === 'locked' || (spell ? G.mode.noSpell : G.mode.forms && !G.mode.forms.includes(k));
     b.disabled = !known; b.classList.toggle('on', f.form === k); b.setAttribute('aria-pressed', f.form === k);
     b.lastChild.textContent = locked ? '잠김' : !known ? '아직 못 배움' : spell ? (G.spellCd > 0 ? `${Math.ceil(G.spellCd)}초 뒤` : `기운 ${G.sp.cost}`) : f.form === k ? '누르면 풀기' : J.PART[k].t;
   });
@@ -44,7 +49,7 @@ function renderPick() {
   })));
   c.cards.forEach((u, i) => box.append(el('button', {className: 'bt card', type: 'button', onclick: () => pick(i)},
     el('b', {textContent: `${i + 1}. ${u.n}${u.max > 1 ? ` (${G.got[u.id] || 0}/${u.max})` : ''}`}), el('small', {textContent: u.d}))));
-  box.append(el('p', {className: 'small', textContent: c.loadout ? '챕터 1은 토끼 칸만 열려 있고, 토끼만으로 끝까지 갈 수 있다. 1을 누르거나 눌러서 들어간다.' : c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
+  box.append(el('p', {className: 'small', textContent: c.loadout ? `장착한 둔갑만 쓴다. 도술(${G.mode.spells.map(i => J.SPELLS[i].n).join('·')})은 레벨업 때 고른다. 1을 누르면 들어간다.` : c.start ? '숫자 키 1·2·3으로도 고른다. 나머지 둘은 레벨업 때 배운다.' : '숫자 키 1·2·3으로도 고른다. 고르는 동안 멈춘다.'}));
 }
 function pick(i) { if (J.choose(G, i)) sync(); }
 
@@ -73,7 +78,7 @@ function loop(ts) {
   J.draw(ctx, G, paused); sync();
   requestAnimationFrame(loop);
 }
-const act = k => { if (paused) return; if (k === 'spell') J.cast(G); else J.toggle(G, k); };
+const act = k => { if (paused || k === 'locked') return; if (k === 'spell') J.cast(G); else J.toggle(G, k); };
 function togglePause() { if (!G.over && !G.choice) paused = !paused; }
 
 // 한글 자판에서도 되도록 글자가 아니라 자판 위치(code)로 읽는다.
@@ -86,8 +91,9 @@ addEventListener('keydown', e => {
   const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(c);
   // 둔갑하려던 1·2·3이 막 뜬 카드를 고르지 않게 잠깐 막는다.
   if (G.choice) { if (n >= 0 && (G.choice.start || performance.now() - shownAt > 350)) pick(n); return; }
-  if (n >= 0) act(J.FORMS[n]);
-  if (c === 'Digit4' || c === 'KeyQ') act('spell');
+  if (n >= 0) act(slots()[n]);
+  if (c === 'Digit4') act(slots()[3]);
+  if (c === 'KeyQ' && !G.mode.forms) act('spell');
   if (c === 'KeyP') togglePause();
   if (c === 'KeyR' && G.over) start();
 });
@@ -101,7 +107,6 @@ cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); fro
 cv.addEventListener('pointermove', e => { if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y; drag = Math.hypot(x, y) > 8 ? {x, y} : null; });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { from = drag = null; });
 
-$('forms').append(...[...J.FORMS, 'spell'].map((k, i) => { const b = el('button', {className: 'bt', type: 'button', onclick: () => { act(k); cv.focus({preventScroll: true}); }}, el('b', {textContent: `${i + 1} ${k === 'spell' ? J.SPELL.name : J.PART[k].n}`}), el('small')); b.dataset.k = k; return b; }));
 $('pause').onclick = () => { togglePause(); cv.focus({preventScroll: true}); };
 $('restart').onclick = start;
 const answers = store.get('answers', {});

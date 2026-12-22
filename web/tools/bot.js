@@ -3,16 +3,18 @@
 const {Worker, isMainThread, parentPort} = require('worker_threads'), os = require('os');
 const {J, seeded} = require('./load.js'), {play} = require('./player.js');
 
-const N = +process.argv[2] || 100;
-const rows = [];
-rows.push(['챕터 1 · 둔갑 안 씀', 'ch1', {policy: 'none', start: 0}], ['챕터 1 · 토끼 씀', 'ch1', {policy: 'start', start: 0}]);
+const N = +process.argv[2] || 100, only = process.argv[3];
+let rows = [];
+rows.push(['챕터 1 · 둔갑 안 씀', 'ch1', {policy: 'none', start: 0}], ['챕터 1 · 토끼 켜 둠', 'ch1', {policy: 'start', start: 0}], ['챕터 1 · 맨몸↔토끼 바꿔 씀', 'ch1', {policy: 'swap', start: 0}],
+  ['챕터 2 · 토끼 켜 둠', 'ch2', {policy: 'start', start: 0, form: 'rabbit'}], ['챕터 2 · 닭 켜 둠', 'ch2', {policy: 'start', start: 0, form: 'rooster'}], ['챕터 2 · 바꿔 씀', 'ch2', {policy: 'swap', start: 0}]);
 for (const m of ['short', 'long']) {
   const n = J.MODES[m].n;
   rows.push([`${n} · 둔갑 안 씀`, m, {policy: 'none'}]);
   J.FORMS.forEach((k, i) => rows.push([`${n} · ${J.PART[k].n}만`, m, {policy: 'start', start: i}]));
   rows.push([`${n} · 바꿔 씀`, m, {}]);
 }
-rows.push(['5구간 판 · 바꿔 씀 · 체력 4 이상이면 험한 길', 'long', {hardHp: 4}], ['5구간 판 · 바꿔 씀 · 늘 험한 길', 'long', {hardHp: 0}]);
+if (only) rows = rows.filter(r => r[1].startsWith(only));
+else rows.push(['5구간 판 · 바꿔 씀 · 체력 4 이상이면 험한 길', 'long', {hardHp: 4}], ['5구간 판 · 바꿔 씀 · 늘 험한 길', 'long', {hardHp: 0}]);
 
 function row([label, mode, opt], n) {
   const a = Array.from({length: n}, (_, i) => play(mode, {...opt, start: opt.start ?? i % 3, rnd: seeded(i + 1)}));

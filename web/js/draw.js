@@ -69,7 +69,8 @@ function warnings(G) {
 
 function enemy(e) {
   const s = J.MOB[e.k];
-  if (s.dmg >= 2) { circle(e.x, e.y, s.r + 6); g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([7, 4]); g.stroke(); g.setLineDash([]); }   // 2 이상 아픈 적
+  if (e.charm > 0) { circle(e.x, e.y, s.r + 9); g.strokeStyle = '#9b59d0'; g.lineWidth = 4; g.stroke(); }
+  if (s.dmg >= 2 && !(e.charm > 0)) { circle(e.x, e.y, s.r + 6); g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([7, 4]); g.stroke(); g.setLineDash([]); }   // 2 이상 아픈 적
   g.lineWidth = 3; g.strokeStyle = INK; g.fillStyle = e.hit > 0 ? RED : s.col;
   if (e.k === 'blob') {
     g.beginPath(); g.ellipse(e.x, e.y + 2, s.r + 3, s.r - 2, 0, 0, 7); g.fill(); g.stroke();
@@ -96,7 +97,8 @@ function fox(G) {
   }
   dot(f.x, f.y, R, f.inv > 0 && Math.floor(G.t * 20) % 2 ? '#fff' : '#3d5a80', INK);
   if (f.form === 'bear') { circle(f.x, f.y, R - 3); g.strokeStyle = '#8b5a3c'; g.lineWidth = 7; g.stroke(); }
-  dot(f.x, f.y - R - 3, 6, INK);   // 어린 도사의 머리 묶음 (12/22). 도형 단계, 부딪힘 크기는 그대로
+  if (f.form === 'rooster') { g.fillStyle = '#d9534f'; g.beginPath(); g.moveTo(f.x - 9, f.y - R + 2); g.lineTo(f.x - 4, f.y - R - 12); g.lineTo(f.x + 1, f.y - R - 2); g.lineTo(f.x + 6, f.y - R - 12); g.lineTo(f.x + 10, f.y - R + 2); g.fill(); }
+  else dot(f.x, f.y - R - 3, 6, INK);   // 어린 도사의 머리 묶음 (12/22). 도형 단계, 부딪힘 크기는 그대로
   g.fillStyle = '#fff'; label('도', f.x, f.y + 1, R);
   if (f.form === 'tiger') {
     g.fillStyle = '#f3c43b'; g.strokeStyle = INK; g.lineWidth = 2;
@@ -124,7 +126,7 @@ function arrows(G, cx, cy) {
 
 function hud(G) {
   const f = G.fox, need = J.KI.need;
-  g.fillStyle = 'rgba(247,239,224,.88)'; g.fillRect(0, 0, W, f.form === 'bear' ? 98 : 76);
+  g.fillStyle = 'rgba(247,239,224,.88)'; g.fillRect(0, 0, W, f.form === 'bear' || G.spells.length ? 98 + Math.max(0, G.spells.length - 1) * 20 : 76);
   for (let i = 0; i < f.max; i++) {
     dot(30 + i * 30, 30, 11, '#cfd6de');
     if (i < f.hp) { g.fillStyle = RED; g.beginPath(); if (f.hp < i + 1) g.arc(30 + i * 30, 30, 11, 1.57, 4.71); else g.arc(30 + i * 30, 30, 11, 0, 7); g.fill(); }
@@ -135,7 +137,11 @@ function hud(G) {
   g.textAlign = 'left'; label(f.form ? '둔갑 중: 기운이 준다' : f.ki < need ? '기운 모으는 중' : '둔갑 가능', 28 + 15 * G.kmax, 57, 16);
   if (f.form === 'bear') label(`모은 힘 ${f.store}/6`, 19, 82, 18);
   g.textAlign = 'right'; label(`${G.floor}/${G.mode.floors}구간 ${J.fmt(G.t)}`, W - 20, 30, 24);
-  label(`레벨 ${G.lv}`, W - 20, 58, 18); g.textAlign = 'center';
+  label(`레벨 ${G.lv}`, W - 20, 58, 18);
+  const form = f.form || 'fox';
+  G.spells.forEach((s, i) => { const S = J.SPELLS[s.id], best = S.best === form;
+    g.fillStyle = best ? '#9b59d0' : INK; label(`${S.n}${best ? ' ★' : ''} ${Math.max(0, s.t).toFixed(1)}`, W - 20, 82 + i * 20, 16); });
+  g.textAlign = 'center';
   if (G.banner > 0 && G.floor === 1) {
     g.globalAlpha = Math.min(1, G.banner); g.fillStyle = 'rgba(22,32,44,.85)'; g.fillRect(60, 770, W - 120, 100); g.fillStyle = '#fff';
     label('술불은 저절로 나간다. 둔갑하면 술불이 바뀐다', W / 2, 802, 28);
@@ -158,6 +164,8 @@ J.draw = (ctx, G, paused) => {
   g.setTransform(Z, 0, 0, Z, W / 2 - cx * Z, W / 2 - cy * Z); g.textAlign = 'center'; g.textBaseline = 'middle';
   map(G); exits(G);
   for (const o of G.fx) { g.globalAlpha = Math.min(1, o.t * 3); g.strokeStyle = o.c; g.lineWidth = 5; circle(o.x, o.y, o.r); g.stroke(); g.globalAlpha = 1; }
+  for (const d of G.drops) { g.globalAlpha = .7; g.strokeStyle = '#3b7dd8'; g.lineWidth = 3; g.setLineDash([6, 5]); circle(d.x, d.y, d.r * (1 + d.t)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  for (const p of G.pend) { g.strokeStyle = '#4f8a3c'; g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(p.x + (i - 1) * 14, p.y + 8, 12, 3.6 + Math.sin(G.t * 30 + i) * .3, 5.8 + Math.sin(G.t * 30 + i) * .3); g.stroke(); } }
   warnings(G); G.en.forEach(enemy);
   for (const s of G.shots) dot(s.x, s.y, s.r, '#e8902a');
   if (f.form === 'bear') for (let o = 0; o < G.up.orb; o++) { const a = f.orb + o * 6.283 / G.up.orb, r = J.radius(G) + 40; dot(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 11, '#e8902a', '#b8501a'); }

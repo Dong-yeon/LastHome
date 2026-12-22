@@ -18,12 +18,13 @@ J.CLEAR = 60;            // 버티는 시간(초)
 J.EVENT = {first: 15, every: 14, warn: 1.8};
 J.KI = {max: 10, regen: .8, need: 3};
 J.FORMS = ['rabbit', 'tiger', 'bear'];
-J.DRAIN = {rabbit: 1.6, tiger: .9, bear: .9};
+J.DRAIN = {rabbit: 1.6, tiger: .9, bear: .9, rooster: 1};
 J.FIRE = {
   fox: {dmg: 2, cd: .45, sp: 420, r: 6, life: 1.1, rng: 420},
   rabbit: {dmg: 1, cd: .24, sp: 620, r: 4, life: .8, rng: 380, jit: .25},
   tiger: {dmg: 8, cd: .75, sp: 340, r: 16, life: 1.4, rng: 460, pierce: 1, kb: 1.3, heavy: 1},
   bear: {dmg: 2, orbit: 1},
+  rooster: {dmg: 2, cd: .6, sp: 480, r: 5, life: .8, rng: 360, spread: 3},
 };
 J.SPELL = {cost: 4, cd: 6, rng: 280, n: 3, name: '둔갑 씌우기'};
 J.XP_NEED = [0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150];
@@ -32,6 +33,7 @@ J.XP = {blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
 J.PART = {
   rabbit: {n: '토끼 뒷다리', t: '스피드', col: '#f5f1ea', fire: '잔 술불 빠른 연사', d: '빠른 발, 잔 술불 연사, 빠르게 빠져나가기'},
   tiger: {n: '호랑이 앞발', t: '공격', col: '#f3c43b', fire: '큰 술불 꿰뚫기', d: '크게 꿰뚫는 한 방 불, 돌진에 강함'},
+  rooster: {n: '닭', t: '내리꽂기', col: '#d9534f', fire: '깃털 셋 부채꼴', d: '3초마다 짧게 날아올라 내리꽂는다 (잠깐 무적, 둘레 피해)'},   // 챕터 2 (제안)
   bear: {n: '곰 가죽', t: '방어', col: '#8b5a3c', fire: '술불이 몸 둘레를 돎', d: '피해 절반, 맞은 만큼 받아치기, 에워쌈에 강함'},
 };
 
@@ -49,6 +51,7 @@ J.MOB = {
 J.MIX = {
   even: {n: '고루 섞임', t: [['rab', .18, 10, 3], ['tig', .28, 25, 1], ['shell', .5, 12, 1], ['ghost', .66, 22, 1]]},
   tough: {n: '단단한 적 많음', t: [['rab', .08, 10, 3], ['tig', .2, 25, 1], ['shell', .62, 6, 1], ['ghost', .7, 22, 1]]},
+  field: {n: '들판', t: [['rab', .14, 10, 3], ['tig', .18, 25, 1], ['shell', .3, 12, 1], ['ghost', .55, 18, 1]]},
   quick: {n: '빠른 적 많음', t: [['rab', .3, 8, 3], ['tig', .36, 25, 1], ['shell', .44, 12, 1], ['ghost', .76, 10, 1]]},
 };
 J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
@@ -57,12 +60,27 @@ J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
 J.MODES = {
   // 챕터 1 (12/22 사용자): 장착 칸 넷 중 토끼 칸만 열림, 토끼만으로 다 깰 수 있어야 한다. 도술 없음.
   // 다른 둔갑은 판 안 레벨업으로도 열리지 않는다. 언제 여는지는 설계 중
-  ch1: {n: '챕터 1', d: '토끼만 장착', floors: 3, hpUp: .25, rateUp: .1, newCards: true, forms: ['rabbit'], noSpell: true},
+  ch1: {n: '챕터 1', d: '토끼만 장착', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit'], noSpell: true,
+    spells: ['rain', 'charm'], mix: 'field', events: ['ring'], rabWarn: true},
+  // 챕터 2 (제안 12/22): 닭과 해금 순서는 설계서 v1의 제안. 닭 도술은 미정이라 도술은 챕터 1과 같다
+  ch2: {n: '챕터 2 (제안)', d: '토끼 + 닭', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true,
+    spells: ['rain', 'charm'], mix: 'quick', events: ['ring', 'line'], rabWarn: true},
   // 12/15 '둔갑 씌우기 도술 3층 시험판'과 규칙·수치가 같다. test/parity.test.js가 지킨다.
   short: {n: '3구간 판', d: '12/15 시험판 그대로', floors: 3, hpUp: .4, rateUp: .15},
   // 설계서 v0의 P1 제안을 넣은 판.
   long: {n: '5구간 판', d: '갈림길·겹침·새 카드', floors: 5, hpUp: .25, rateUp: .1, fork: true, newCards: true, planned: true},
 };
 J.FORK = {restHeal: 2, hardHeal: 1, hardEvery: 3};   // hardEvery: 적이 나올 때마다 세어 이만큼마다 센 적 하나 추가
+J.DIVE = {every: 3, r: 95, dmg: 4, inv: .35};
+// 도술 (설계서 v1 제안, 수치 시험값). 저절로 나가고, 둔갑을 바꾸거나 풀 때 지금 모습 판으로 한 번 더 나간다. 기운은 쓰지 않는다.
+// 판마다 fox(맨몸)·rabbit·rooster 판이 있고, best가 가장 맞는 모습이다.
+J.SPELLS = {
+  rain: {n: '여우비', cd: 3, best: 'rabbit', d: '빗방울이 떨어져 맞은 적에게 2피해. 토끼일 때 가장 넓고 많다',
+    fox: {n: 4, spread: 220, r: 42, dmg: 2}, rabbit: {n: 8, spread: 420, r: 42, dmg: 2, aim: 1}, rooster: {n: 3, spread: 360, r: 56, dmg: 4, aim: 1}},
+  charm: {n: '홀리기', cd: 6, best: 'fox', d: '둘레 적을 홀려 서로 치게 한다. 맨몸일 때 가장 많이 오래 홀린다',
+    fox: {n: 4, t: 4, rng: 260}, rabbit: {n: 3, t: 2, rng: 260}, rooster: {n: 1, t: 6, rng: 320, strong: 1}},
+};
+J.SPELL_SLOTS = 2;
+J.SWITCH_CAST = 4;   // 바꾸는 순간 같은 도술은 4초에 한 번까지
 J.RELEASE = {hold: 2, dash: .8, dashSp: 1.6, shot: 2}; // hold초 넘게 둔갑해 있어야 풀이가 터진다 (켰다 끄기 반복 방지)
 })(globalThis.J);

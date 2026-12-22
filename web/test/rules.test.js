@@ -38,12 +38,28 @@ test('3구간 판에는 새 카드도 갈림길도 없다', () => {
   const news = new Set(J.CARDS.filter(c => c.isNew).map(c => c.n));
   for (let s = 1; s <= 6; s++) { const G = play('short', {rnd: seeded(s)}); assert(!G.picks.some(p => news.has(p))); assert.equal(G.paths.length, 0); }
 });
-test('챕터 1: 토끼만, 도술 없음', () => {
+test('챕터 1: 토끼만, 둔갑 씌우기 없음', () => {
   const G = J.newGame('ch1', seeded(3));
   assert.deepEqual(G.choice.cards.map(c => c.k), ['rabbit']);
   for (let s = 1; s <= 6; s++) {
     const g = play('ch1', {rnd: seeded(s), start: 0, policy: 'start'});
-    assert(!g.picks.some(p => /호랑이|곰|도술|둔갑 씌우기/.test(p)), g.picks.join());
+    assert(!g.picks.some(p => /호랑이|곰|닭|둔갑 씌우기/.test(p)), g.picks.join());
     assert.deepEqual(g.learned, ['rabbit']); assert(!g.spell);
   }
+});
+test('도술: 바꿀 때 한 번 더, 같은 도술은 4초에 한 번', () => {
+  const G = J.newGame('ch1', seeded(5)); J.choose(G, 0); J.learnSpell(G, 'rain');
+  G.t = 10; J.toggle(G, 'rabbit'); assert.equal(G.spells[0].sw, 1);
+  G.fox.swap = 0; G.t = 12; J.toggle(G, 'rabbit'); assert.equal(G.spells[0].sw, 1, '4초 안');
+  G.fox.swap = 0; G.t = 15; J.toggle(G, 'rabbit'); assert.equal(G.spells[0].sw, 2);
+});
+test('홀린 적은 주인공을 치지 않는다', () => {
+  const G = J.newGame('ch1', seeded(5)); J.choose(G, 0);
+  const e = J.addEnemy(G, 'tig', G.fox.x, G.fox.y); e.charm = 3; G.fox.inv = 0;
+  J.step(G, 1 / 60); assert.equal(G.fox.hp, 5);
+});
+test('챕터 2: 토끼와 닭이 장착된 채 시작', () => {
+  const G = J.newGame('ch2', seeded(5)); J.choose(G, 0);
+  assert.deepEqual(G.learned, ['rabbit', 'rooster']);
+  G.fox.ki = 10; J.toggle(G, 'rooster'); J.step(G, 1 / 60); assert.equal(G.dives, 1);
 });

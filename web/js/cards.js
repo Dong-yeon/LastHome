@@ -19,6 +19,9 @@ J.CARDS = [
   {id: 'fkr', k: 'all', isNew: true, n: '맨몸: 숨 고르기', d: '맨몸일 때 기운이 25% 빨리 참', max: 3, f: G => G.kreg += J.KI.regen * .25},
   {id: 'rrl', k: 'rabbit', isNew: true, n: '토끼 풀이: 빠져나가기', d: `토끼를 풀면 ${J.RELEASE.dash}초 무적으로 빠르게 달림 (${J.RELEASE.hold}초 이상 둔갑했을 때)`, max: 1, f: G => G.rel.rabbit = true},
   {id: 'trl', k: 'tiger', isNew: true, n: '호랑이 풀이: 마지막 한 방', d: `호랑이를 풀면 두 배 피해의 큰 불을 쏨 (${J.RELEASE.hold}초 이상 둔갑했을 때)`, max: 1, f: G => G.rel.tiger = true},
+  {id: 'kfh', k: 'rooster', n: '닭: 깃털 하나 더', d: '부채꼴 깃털 +1', max: 3, f: G => G.F.rooster.spread += 1},
+  {id: 'kdr', k: 'rooster', n: '닭: 넓게 내리꽂기', d: '내리꽂기 반경 +30', max: 3, f: G => G.up.dR += 30},
+  {id: 'kdd', k: 'rooster', n: '닭: 세게 내리꽂기', d: '내리꽂기 피해 +2', max: 3, f: G => G.up.dD += 2},
   {id: 'spn', k: 'spell', isNew: true, n: '둔갑 씌우기: 하나 더', d: '한 번에 바꾸는 적 +1', max: 3, f: G => G.sp.n += 1},
   {id: 'spc', k: 'spell', isNew: true, n: '둔갑 씌우기: 빨리 다시', d: '다시 쓰기 -1초', max: 3, f: G => G.sp.cd -= 1},
 ];
@@ -33,13 +36,28 @@ J.spellCard = () => ({id: 'L_spell', k: 'spell', n: '도술 배우기: ' + J.SPE
 const usable = (G, u) => (!G.mode.forms || u.k === 'all' || G.mode.forms.includes(u.k)) && (G.got[u.id] || 0) < u.max && (!u.isNew || G.mode.newCards) &&
   (u.k === 'all' || G.learned.includes(u.k) || (u.k === 'spell' && G.spell));
 
+// 도술 배우기와 도술 강화 (챕터 판)
+const spellCards = G => {
+  const S = G.mode.spells || [], out = [];
+  for (const id of S) {
+    const s = J.SPELLS[id], has = G.spells.find(x => x.id === id);
+    if (!has) { if (G.spells.length < J.SPELL_SLOTS) out.push({id: 'D_' + id, n: '도술 배우기: ' + s.n, d: s.d, max: 1, learn: 1, f: G => J.learnSpell(G, id)}); continue; }
+    out.push({id: id + 'n', n: `${s.n}: 하나 더`, d: '모든 모습 판에서 수 +1', max: 3, f: () => has.n++},
+      {id: id + 'c', n: `${s.n}: 빨리 다시`, d: '다시 쓰기 -15%', max: 3, f: () => has.cd *= .85},
+      {id: id + 'r', n: `${s.n}: 크게`, d: id === 'rain' ? '빗방울 크기 +30%' : '홀리는 시간 +30%', max: 3, f: () => has.size *= 1.3});
+  }
+  return out.filter(u => (G.got[u.id] || 0) < u.max);
+};
+
 // 못 배운 도술과 둔갑이 있으면 한 장씩은 반드시 넣는다.
 J.drawCards = G => {
   const take = a => a.splice(Math.floor(G.rnd() * a.length), 1)[0];
   const learn = (G.mode.forms || J.FORMS).filter(k => !G.learned.includes(k)).map(J.learnCard), c = [];
   if (!G.spell && !G.mode.noSpell && G.lv >= 3) c.push(J.spellCard());
   if (learn.length) c.push(take(learn));
-  const rest = [...learn, ...J.CARDS.filter(u => usable(G, u))];
+  const sc = spellCards(G), first = sc.filter(u => u.learn);
+  if (first.length && G.lv === 2) c.push(take(first));   // 첫 레벨업엔 도술 배우기 하나를 꼭 (설계서 v1 제안)
+  const rest = [...learn, ...J.CARDS.filter(u => usable(G, u)), ...sc.filter(u => !c.includes(u))];
   while (c.length < 3 && rest.length) c.push(take(rest));
   return c.sort(() => G.rnd() - .5);
 };

@@ -5,7 +5,7 @@ const {dist, move, hitBar, nearBar} = J, R = J.RELEASE;
 
 J.has = (G, k) => G.fox.form === k;
 J.radius = G => 18 + (J.has(G, 'bear') ? 5 : 0);
-J.speed = G => 150 * (J.has(G, 'rabbit') ? 1.5 + G.up.rs : 1) * (J.has(G, 'tiger') ? .85 : 1) * (J.has(G, 'bear') ? .8 : 1) *
+J.speed = G => 150 * (J.has(G, 'rabbit') ? 1.5 + G.up.rs : 1) * (J.has(G, 'tiger') ? .85 : 1) * (J.has(G, 'bear') ? .8 : 1) * (J.has(G, 'rooster') ? 1.1 : 1) *
   (G.fox.dash > 0 ? R.dashSp : 1);
 J.formName = G => G.fox.form ? J.PART[G.fox.form].n : '맨몸';
 
@@ -18,6 +18,8 @@ function setForm(G, k) {
   G.fx.push({x: f.x, y: f.y, r: 34, t: .3, c: k ? J.PART[k].col : '#3d5a80'});
   if (old === 'bear') burst(G);
   if (old && G.rel[old] && held >= R.hold) release(G, old);
+  if (k === 'rooster') f.dive = 0;
+  if (G.spells.length) J.switchCast(G);
   return true;
 }
 function release(G, k) {
@@ -85,7 +87,9 @@ J.stepFire = (G, dt) => {
   const B = J.MAP.bar, bar = {x: B.x + 60, y: 925};
   const tg = nearest(G, T.rng) || (G.bar > 0 && dist(f, bar) < 220 ? bar : null);
   if (!tg) return;
-  shoot(G, T, Math.atan2(tg.y - f.y, tg.x - f.x) + (G.rnd() - .5) * (T.jit || 0));
+  const a = Math.atan2(tg.y - f.y, tg.x - f.x);
+  if (T.spread) for (let i = 0; i < T.spread; i++) shoot(G, T, a + (i - (T.spread - 1) / 2) * .25);
+  else shoot(G, T, a + (G.rnd() - .5) * (T.jit || 0));
   G.fireCd = T.cd;
 };
 J.stepShots = (G, dt) => {
