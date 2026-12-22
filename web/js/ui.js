@@ -8,15 +8,20 @@ const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘�
 };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
-let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode', 'ch1'), runs = store.get('runs', []);
-if (!J.MODES[modeId]) modeId = 'ch1';
+let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode2', 'rm1'), runs = store.get('runs', []);
+if (!J.MODES[modeId]) modeId = 'rm1';   // 12/22 사용자: 모바일, 멈추면 쏜다 → 방 판이 기본
 
 // 칸 1~4: 챕터 판은 장착한 둔갑 뒤에 잠긴 칸, 다른 판은 둔갑 셋과 둔갑 씌우기
 const slots = () => J.MODES[modeId].forms ? [0, 1, 2, 3].map(i => J.MODES[modeId].forms[i] || 'locked') : [...J.FORMS, 'spell'];
 function buildSlots() {
   $('forms').replaceChildren(...slots().map((k, i) => { const b = el('button', {className: 'bt', type: 'button', onclick: () => { act(k); cv.focus({preventScroll: true}); }}, el('b', {textContent: `${i + 1} ${k === 'spell' ? J.SPELL.name : k === 'locked' ? '빈 칸' : J.PART[k].n}`}), el('small')); b.dataset.k = k; return b; }));
 }
-function start() { buildSlots(); G = J.game = J.newGame(modeId, Math.random, {still}); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
+function fit() {   // 방 판은 휴대폰 세로 화면(방 전체 + 위쪽 상태 띠), 벌판판은 예전 정사각 카메라
+  const room = J.MODES[modeId].rooms, w = room ? 720 : 960, h = room ? 1080 : 960;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  document.body.classList.toggle('phone', !!room);
+}
+function start() { fit(); buildSlots(); G = J.game = J.newGame(modeId, Math.random, {still}); paused = ended = false; shown = null; $('over').hidden = true; sync(); cv.focus({preventScroll: true}); }
 
 // 코어의 상태가 바뀌면 겹쳐 뜨는 화면을 맞춘다.
 function sync() {
@@ -39,7 +44,7 @@ function renderPick() {
   box.replaceChildren(el('div', {className: 'big', textContent: c.title}));
   if (c.start) {
     box.append(el('div', {className: 'row modes'}, ...Object.entries(J.MODES).map(([id, m]) => {
-      const b = el('button', {className: 'bt' + (id === modeId ? ' on' : ''), type: 'button', onclick: () => { modeId = id; store.set('mode', id); start(); }}, el('b', {textContent: m.n}), el('small', {textContent: m.d}));
+      const b = el('button', {className: 'bt' + (id === modeId ? ' on' : ''), type: 'button', onclick: () => { modeId = id; store.set('mode2', id); start(); }}, el('b', {textContent: m.n}), el('small', {textContent: m.d}));
       b.setAttribute('aria-pressed', id === modeId); return b;
     })));
   }
@@ -62,7 +67,7 @@ function finish() {
   const r = J.record(G);
   runs = [r, ...runs].slice(0, 20); store.set('runs', runs);
   $('over').replaceChildren(
-    el('div', {className: 'big', textContent: r.win ? `${r.floors}구간을 모두 넘었다` : `${r.floor}구간에서 쓰러졌다`}),
+    el('div', {className: 'big', textContent: G.mode.rooms ? (r.win ? `방 ${r.floors}개를 모두 깼다` : `${r.floor}번째 방에서 쓰러졌다`) : r.win ? `${r.floors}구간을 모두 넘었다` : `${r.floor}구간에서 쓰러졌다`}),
     el('p', {textContent: r.win ? `${r.time} · 레벨 ${r.lv}` : `마지막에 맞은 것: ${r.cause} · ${r.time} · 레벨 ${r.lv}`}),
     table(r.rows.slice(0, r.rows.findIndex(x => x[0] === '모습별 시간'))),
     el('button', {className: 'bt', type: 'button', textContent: '처음부터 다시 (R)', onclick: start}));
@@ -79,7 +84,7 @@ function readInput() {
 function loop(ts) {
   const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
   if (!G.over && !paused && !G.choice) { readInput(); J.step(G, dt); }
-  J.draw(ctx, G, paused); sync();
+  J.draw(ctx, G, paused); stick(); sync();
   requestAnimationFrame(loop);
 }
 const act = k => { if (paused || k === 'locked') return; if (k === 'spell') J.cast(G); else J.toggle(G, k); };
@@ -107,7 +112,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !G.
 
 // 누른 곳이 화면 가운데에서 어느 쪽인지가 아니라 처음 누른 자리에서 끈 쪽으로 움직인다.
 let from = null;
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY}; cv.focus({preventScroll: true}); });
+const toCv = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height}; };
+// 누른 자리에 조이스틱 그림. 손을 떼면 사라진다(멈추면 쏘는 판에선 그때 술불이 나간다).
+function stick() {
+  if (!from) return;
+  const p = from.cv, d = drag ? Math.hypot(drag.x, drag.y) : 0, k = d ? Math.min(1, 60 / d) * cv.width / cv.getBoundingClientRect().width : 0;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .35; ctx.strokeStyle = '#16202c'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(p.x, p.y, 70, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#16202c'; ctx.beginPath(); ctx.arc(p.x + (drag ? drag.x * k : 0), p.y + (drag ? drag.y * k : 0), 28, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); from = {x: e.clientX, y: e.clientY, cv: toCv(e)}; cv.focus({preventScroll: true}); });
 cv.addEventListener('pointermove', e => { if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y; drag = Math.hypot(x, y) > 8 ? {x, y} : null; });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { from = drag = null; });
 

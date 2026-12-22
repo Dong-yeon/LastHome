@@ -1,9 +1,9 @@
 // 도형 그림. 상태를 읽기만 한다.
 (function (J) {
 'use strict';
-const M = J.MAP, W = 960, Z = 1.35, INK = '#16202c', RED = '#d8342b';
+const M = J.MAP, INK = '#16202c', RED = '#d8342b';
 const HEAD = '"Black Han Sans",sans-serif', TEXT = '"Gowun Dodum",sans-serif';
-let g;
+let g, W = 960, H = 960, Z = 1.35;   // 판마다 캔버스 크기가 다르다: 벌판 960×960 카메라, 방 720×1080 방 전체
 
 const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); };
 const label = (t, x, y, size, font = HEAD) => { g.font = `${size}px ${font}`; g.fillText(t, x, y); };
@@ -145,9 +145,15 @@ function hud(G) {
     g.fillStyle = best ? '#9b59d0' : INK; label(`${S.n}${best ? ' ★' : ''} ${Math.max(0, s.t).toFixed(1)}`, W - 20, 82 + i * 20, 16); });
   g.textAlign = 'center';
   if (G.banner > 0 && G.floor === 1) {
-    g.globalAlpha = Math.min(1, G.banner); g.fillStyle = 'rgba(22,32,44,.85)'; g.fillRect(60, 770, W - 120, 100); g.fillStyle = '#fff';
-    label('술불은 저절로 나간다. 둔갑하면 술불이 바뀐다', W / 2, 802, 28);
-    label(G.mode.rooms ? `적을 모두 쓰러뜨리면 위쪽 문이 열린다${G.still ? ' · 멈춰 있을 때만 쏜다' : ''}` : G.mode.fork ? '1분 버티면 위쪽에 출구 둘이 열린다. 팻말을 보고 고른다' : '1분 버티면 위쪽에 출구가 열린다', W / 2, 842, 22, TEXT); g.globalAlpha = 1;
+    const by = G.mode.rooms ? 440 : H - 190;   // 방: 도사가 서는 아래쪽을 가리지 않게
+    g.globalAlpha = Math.min(1, G.banner); g.fillStyle = 'rgba(22,32,44,.85)'; g.fillRect(30, by, W - 60, 100); g.fillStyle = '#fff';
+    if (G.mode.rooms && G.still) {
+      label('손을 떼고 멈추면 술불이 나간다', W / 2, by + 32, 28);
+      label(G.mode.forms.includes('rooster') ? '토끼는 뛰면서 쏘고, 닭은 멈추는 순간 내리꽂는다' : '토끼로 둔갑하면 뛰면서도 쏜다', W / 2, by + 72, 22, TEXT); g.globalAlpha = 1;
+    } else {
+    label('술불은 저절로 나간다. 둔갑하면 술불이 바뀐다', W / 2, by + 32, 28);
+    label(G.mode.rooms ? `적을 모두 쓰러뜨리면 위쪽 문이 열린다${G.still ? ' · 멈춰 있을 때만 쏜다' : ''}` : G.mode.fork ? '1분 버티면 위쪽에 출구 둘이 열린다. 팻말을 보고 고른다' : '1분 버티면 위쪽에 출구가 열린다', W / 2, by + 72, 22, TEXT); g.globalAlpha = 1;
+    }
   }
   G.msg.slice(0, 3).forEach((m, i) => {
     g.globalAlpha = Math.min(1, m.life); g.font = `24px ${HEAD}`;
@@ -157,13 +163,14 @@ function hud(G) {
 }
 
 J.draw = (ctx, G, paused) => {
-  g = ctx;
-  const f = G.fox, half = W / 2 / Z;
-  let cx = Math.min(Math.max(f.x, half), M.w - half), cy = Math.min(Math.max(f.y, half), M.h - half);
+  g = ctx; W = g.canvas.width; H = g.canvas.height; Z = G.mode.rooms ? 1 : 1.35;
+  const f = G.fox, hw = W / 2 / Z, hh = H / 2 / Z;
+  let cx = Math.min(Math.max(f.x, hw), M.w - hw), cy = Math.min(Math.max(f.y, hh), M.h - hh);
+  if (G.mode.rooms) { cx = M.w / 2; cy = H / 2 - (H - M.h); }   // 방 전체를 보이고, 위쪽 띠는 상태 표시에
   const ax = cx, ay = cy;
   if (G.shake > 0 && !paused) { const m = 10 * Math.min(1, G.shake / .15); cx += (Math.random() - .5) * m; cy += (Math.random() - .5) * m; }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9dcc4'; g.fillRect(0, 0, W, W);
-  g.setTransform(Z, 0, 0, Z, W / 2 - cx * Z, W / 2 - cy * Z); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e9dcc4'; g.fillRect(0, 0, W, H);
+  g.setTransform(Z, 0, 0, Z, W / 2 - cx * Z, H / 2 - cy * Z); g.textAlign = 'center'; g.textBaseline = 'middle';
   map(G); exits(G);
   for (const o of G.fx) { g.globalAlpha = Math.min(1, o.t * 3); g.strokeStyle = o.c; g.lineWidth = 5; circle(o.x, o.y, o.r); g.stroke(); g.globalAlpha = 1; }
   for (const d of G.drops) { g.globalAlpha = .7; g.strokeStyle = '#3b7dd8'; g.lineWidth = 3; g.setLineDash([6, 5]); circle(d.x, d.y, d.r * (1 + d.t)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
@@ -176,7 +183,8 @@ J.draw = (ctx, G, paused) => {
   if (f.form === 'bear') for (let o = 0; o < G.up.orb; o++) { const a = f.orb + o * 6.283 / G.up.orb, r = J.radius(G) + 40; dot(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 11, '#e8902a', '#b8501a'); }
   fox(G);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  arrows(G, ax, ay); hud(G);
-  if (paused) { g.fillStyle = 'rgba(22,32,44,.5)'; g.fillRect(0, 0, W, W); g.fillStyle = '#fff'; label('멈춤', W / 2, W / 2, 60); }
+  if (!G.mode.rooms) arrows(G, ax, ay);
+  hud(G);
+  if (paused) { g.fillStyle = 'rgba(22,32,44,.5)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; label('멈춤', W / 2, H / 2, 60); }
 };
 })(globalThis.J);

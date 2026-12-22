@@ -11,13 +11,13 @@
 <body>
 <header>
 <h1>도술 뱀서류 시험판</h1>
-<p>어린 도사가 술불(가칭)을 쏘며 버틴다. 구간마다 1분을 버티고 출구로 나간다. 쓰러지면 1구간, 레벨 1부터 다시.</p>
+<p>어린 도사가 술불(가칭)을 쏜다. 방 판은 휴대폰 세로 화면용: 화면을 눌러 끌면 움직이고, 손을 떼고 멈추면 술불이 나간다. 벌판판은 1분 버티고 출구로 나간다.</p>
 </header>
 <main>
 <div>
 <div class="stage"><canvas id="cv" width="960" height="960" tabindex="0" aria-label="전투 화면"></canvas><div id="pick" class="cover" hidden></div><div id="over" class="cover" hidden></div></div>
 <div id="forms"></div>
-<p class="small">움직이기 <kbd>WASD</kbd> 방향키, 또는 화면을 누른 채 끌기 · 둔갑 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> (다시 누르면 풀기) · 챕터 판의 도술은 저절로 나가고, 둔갑을 바꾸거나 풀 때 한 번 더 · 3구간·5구간 판의 둔갑 씌우기 <kbd>4</kbd><kbd>Q</kbd> · 멈춤 <kbd>P</kbd> · 쓰러진 뒤 다시 <kbd>R</kbd></p>
+<p class="small hint">움직이기 <kbd>WASD</kbd> 방향키, 또는 화면을 누른 채 끌기 · 둔갑 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> (다시 누르면 풀기) · 챕터 판의 도술은 저절로 나가고, 둔갑을 바꾸거나 풀 때 한 번 더 · 3구간·5구간 판의 둔갑 씌우기 <kbd>4</kbd><kbd>Q</kbd> · 멈춤 <kbd>P</kbd> · 쓰러진 뒤 다시 <kbd>R</kbd></p>
 </div>
 <aside>
 <div class="row"><button class="bt" id="pause" type="button">멈춤</button><button class="bt" id="restart" type="button">처음부터 다시</button></div>
@@ -43,6 +43,7 @@
 <li><b>호랑이</b>: 줄 선 적을 꿰뚫는 한 방. 조금 느리다.</li>
 <li><b>곰</b>: 받는 피해 절반, 불이 몸을 돈다. 맞은 만큼 힘을 모아 풀릴 때 터뜨린다.</li>
 <li><b>도술 (챕터 판, 제안)</b>: 레벨업 때 두 개까지 고른다. 여우비(토끼일 때 가장 셈)와 홀리기(맨몸일 때 가장 셈). 저절로 나가고, 둔갑을 바꾸거나 풀면 새 모습 판으로 한 번 더 나간다(같은 도술은 4초에 한 번). 화면 오른쪽 위 ★은 지금 모습이 그 도술에 가장 맞는다는 표시.</li>
+<li><b>방 판의 둔갑 (제안)</b>: 맨몸은 멈춰서 센 술불. 토끼는 뛰면서도 잔불을 쏜다. 닭은 0.4초 넘게 뛰다가 멈추는 순간 내리꽂는다(1.2초에 한 번).</li>
 <li><b>닭 (챕터 2, 제안)</b>: 깃털 셋을 부채꼴로 쏘고, 3초마다 내리꽂아 둘레를 친다(잠깐 무적).</li>
 <li><b>둔갑 씌우기</b>: 근처 센 적 셋을 생쥐로 바꾼다. 레벨 3부터 선택지에 나온다.</li>
 <li><b>붉은 점선 테두리</b>를 두른 적은 한 번에 2씩 아프다. 가장자리 화살표는 화면 밖의 적이다.</li>

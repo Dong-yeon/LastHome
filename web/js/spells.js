@@ -64,8 +64,15 @@ J.stepDive = (G, dt) => {
   const f = G.fox;
   if (f.form !== 'rooster') return;
   f.dive -= dt;
-  if (f.dive > 0) return;
-  f.dive = J.DIVE.every;
+  if (G.still && J.STILL.stopDive) {             // 멈추면 쏘는 판: 뛰다가 멈추는 순간 내리꽂는다 (제안)
+    if (Math.hypot(G.input.x, G.input.y) > .1) { f.mv = (f.mv || 0) + dt; return; }
+    const ready = f.mv >= J.STILL.stopDive.run && f.dive <= 0; f.mv = 0;
+    if (!ready) return;
+    f.dive = J.STILL.stopDive.cd;
+  } else {
+    if (f.dive > 0) return;
+    f.dive = J.DIVE.every;
+  }
   const r = J.DIVE.r + G.up.dR, dmg = J.DIVE.dmg + G.up.dD;
   f.inv = Math.max(f.inv, J.DIVE.inv);
   for (const e of G.en) { const d = dist(e, f) || 1; if (d < r + J.MOB[e.k].r) J.hurtEnemy(G, e, dmg, (e.x - f.x) / d * 300, (e.y - f.y) / d * 300); }

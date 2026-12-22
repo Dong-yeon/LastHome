@@ -89,7 +89,7 @@ J.stepFire = (G, dt) => {
     return;
   }
   if (G.fireCd > 0) return;
-  if (G.still && Math.hypot(G.input.x, G.input.y) > .1) return;   // 멈췄을 때만 쏜다 (방 판에서 고를 수 있음)
+  if (G.still && Math.hypot(G.input.x, G.input.y) > .1 && !(J.STILL.runFire && f.form === 'rabbit')) return;   // 멈췄을 때만 쏜다. 토끼는 뛰면서도 (제안)
   const B = J.MAP.bar, bar = {x: B.x + 60, y: 925};
   const tg = nearest(G, T.rng) || (G.bar > 0 && dist(f, bar) < 220 ? bar : null);
   if (!tg) return;

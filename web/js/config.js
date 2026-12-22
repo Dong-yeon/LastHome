@@ -24,11 +24,11 @@ const room = (walls, waves, n) => ({n, w: 720, h: 1000, walls, ledge: null, bar:
   start: {x: 360, y: 900}, exit: {x: 360, y: 60}, waves});
 const P = (x, y) => ({x: x - 40, y: y - 40, w: 80, h: 80});
 J.ROOMS = [
-  room([], [[['blob', 6], ['spit', 2]], [['ghost', 4], ['blob', 3]]], '들머리 (트인 방)'),
-  room([P(200, 380), P(520, 380), P(200, 640), P(520, 640)], [[['spit', 4], ['ghost', 3]], [['shell', 2], ['spit', 2], ['rab', 3]]], '기둥 방 (가시뿜이 많음)'),
-  room([P(360, 520)], [[['blob', 8], ['shell', 2]], [['blob', 6], ['spit', 3], ['tig', 1]], [['rab', 6], ['shell', 2]]], '떼 방 (물결 셋)'),
+  room([], [[['blob', 8], ['spit', 2]], [['ghost', 5], ['blob', 4], ['rab', 2]]], '들머리 (트인 방)'),
+  room([P(200, 380), P(520, 380), P(200, 640), P(520, 640)], [[['spit', 4], ['ghost', 4], ['rab', 2]], [['shell', 3], ['spit', 3], ['rab', 4]]], '기둥 방 (가시뿜이 많음)'),
+  room([P(360, 520)], [[['blob', 10], ['shell', 2]], [['blob', 8], ['spit', 3], ['tig', 2]], [['rab', 7], ['shell', 3], ['spit', 2]]], '떼 방 (물결 셋)'),
 ];
-J.WAVE_MAX = 14;
+J.WAVE_MAX = 12;
 
 J.CLEAR = 60;            // 버티는 시간(초)
 J.EVENT = {first: 15, every: 14, warn: 1.8};
@@ -77,13 +77,13 @@ J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
 J.MODES = {
   // 챕터 1 (12/22 사용자): 장착 칸 넷 중 토끼 칸만 열림, 토끼만으로 다 깰 수 있어야 한다. 도술 없음.
   // 다른 둔갑은 판 안 레벨업으로도 열리지 않는다. 언제 여는지는 설계 중
+  rm1: {n: '방 깨기 · 토끼', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
+  rm2: {n: '방 깨기 · 토끼+닭', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
   ch1: {n: '챕터 1', d: '토끼만 장착', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit'], noSpell: true,
     spells: ['rain', 'charm'], mix: 'field', events: ['ring'], rabWarn: true},
   // 챕터 2 (제안 12/22): 닭과 해금 순서는 설계서 v1의 제안. 닭 도술은 미정이라 도술은 챕터 1과 같다
   ch2: {n: '챕터 2 (제안)', d: '토끼 + 닭', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true,
     spells: ['rain', 'charm'], mix: 'quick', events: ['ring', 'line'], rabWarn: true},
-  rm1: {n: '방 깨기 · 토끼', d: '방 셋 (제안)', floors: 3, hpUp: .3, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
-  rm2: {n: '방 깨기 · 토끼+닭', d: '방 셋 (제안)', floors: 3, hpUp: .3, rateUp: 0, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
   // 12/15 '둔갑 씌우기 도술 3층 시험판'과 규칙·수치가 같다. test/parity.test.js가 지킨다.
   short: {n: '3구간 판', d: '12/15 시험판 그대로', floors: 3, hpUp: .4, rateUp: .15},
   // 설계서 v0의 P1 제안을 넣은 판.
@@ -91,6 +91,9 @@ J.MODES = {
 };
 J.FORK = {restHeal: 2, hardHeal: 1, hardEvery: 3};   // hardEvery: 적이 나올 때마다 세어 이만큼마다 센 적 하나 추가
 J.DIVE = {every: 3, r: 95, dmg: 4, inv: .35};
+// 멈추면 쏘는 방 판에서 둔갑마다 멈춤/움직임 규칙을 바꾼다 (12/22 제안, 시험값).
+// 맨몸 = 멈춰서 센 술불, 토끼 = 뛰면서도 잔불, 닭 = 뛰다가 멈추는 순간 내리꽂기.
+J.STILL = {runFire: true, stopDive: {run: .4, cd: 1.2}};
 // 도술 (설계서 v1 제안, 수치 시험값). 저절로 나가고, 둔갑을 바꾸거나 풀 때 지금 모습 판으로 한 번 더 나간다. 기운은 쓰지 않는다.
 // 판마다 fox(맨몸)·rabbit·rooster 판이 있고, best가 가장 맞는 모습이다.
 J.SPELLS = {

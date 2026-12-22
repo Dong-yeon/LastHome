@@ -42,3 +42,14 @@ textarea{width:100%;font:16px "Gowun Dodum",system-ui,sans-serif;min-height:52px
 .lo{padding-bottom:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
 .lo ul{margin:0;padding-left:20px}.lo li{margin:4px 0}
 [hidden]{display:none!important}
+
+/* 방 판 = 휴대폰 세로 화면 (12/22 사용자: 모바일, 멈추면 쏜다) */
+body.phone header p,body.phone .hint{display:none}
+body.phone header h1{font-size:22px}
+body.phone main{grid-template-columns:minmax(0,1fr);justify-items:center;padding-top:8px}
+body.phone main>div{width:min(100%,calc((100dvh - 150px) * 2 / 3));min-width:280px}
+body.phone canvas{aspect-ratio:2/3}
+body.phone #forms{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.phone #forms .bt{min-height:56px;font-size:15px}
+body.phone #forms .bt small{font-size:12px}
+body.phone aside{width:min(100%,640px)}
