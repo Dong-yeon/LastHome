@@ -105,6 +105,10 @@ J.stepEnemies = (G, dt) => {
     else if (s.shoot && !e.chg && !(e.stun > 0)) J.stepShooter(G, e, dt);
     else if (e.stun > 0) e.stun -= dt;
     else if (e.chg) { e.chg.t -= dt; move(G, e, e.chg.vx * dt, e.chg.vy * dt, s.r); if (e.chg.t <= 0) e.chg = null; }
+    else if (G.mode.rooms && e.k === 'rab') {
+      const H = J.HOP, c = H.go + H.rest; e.hop = ((e.hop ?? G.rnd() * c) + dt) % c;
+      if (e.hop < H.go) chase(G, e, (f.x - e.x) / d, (f.y - e.y) / d, v * H.sp * dt, s.r);
+    }
     else if (G.mode.rooms) chase(G, e, (f.x - e.x) / d, (f.y - e.y) / d, v * dt, s.r);
     else move(G, e, (f.x - e.x) / d * v * dt, (f.y - e.y) / d * v * dt, s.r);
     move(G, e, e.kb.x * dt, e.kb.y * dt, s.r);

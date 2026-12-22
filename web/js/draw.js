@@ -73,6 +73,7 @@ function enemy(e) {
   if (s.dmg >= 2 && !(e.charm > 0)) { circle(e.x, e.y, s.r + 6); g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([7, 4]); g.stroke(); g.setLineDash([]); }   // 2 이상 아픈 적
   g.lineWidth = 3; g.strokeStyle = INK; g.fillStyle = e.hit > 0 ? RED : s.col;
   if (e.st > 0) g.globalAlpha = .45;
+  if (e.hop >= J.HOP.go) { g.save(); g.translate(e.x, e.y + s.r * .3); g.scale(1.25, .7); g.translate(-e.x, -e.y); }   // 쉬는 토끼는 납작하게 웅크린다
   if (e.k === 'blob') {
     g.beginPath(); g.ellipse(e.x, e.y + 2, s.r + 3, s.r - 2, 0, 0, 7); g.fill(); g.stroke();
     dot(e.x - 5, e.y - 2, 3, '#fff'); dot(e.x + 5, e.y - 2, 3, '#fff');
@@ -87,6 +88,7 @@ function enemy(e) {
     circle(e.x, e.y, s.r); g.fill(); g.strokeStyle = e.k === 'mouse' ? INK : RED; g.stroke();
     g.fillStyle = INK; label(s.c, e.x, e.y + 1, s.r);
   }
+  if (e.hop >= J.HOP.go) g.restore();
   g.globalAlpha = 1;
 }
 
