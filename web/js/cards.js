@@ -4,7 +4,7 @@
 
 // k: 어느 둔갑·도술을 배워야 나오는가 ('all'은 늘). isNew: 5구간 판에서만 나오는 카드
 J.CARDS = [
-  {id: 'rcd', k: 'rabbit', n: '토끼: 연사 더 빠르게', d: '잔 여우불 간격 20% 짧게', max: 3, f: G => G.F.rabbit.cd *= .8},
+  {id: 'rcd', k: 'rabbit', n: '토끼: 연사 더 빠르게', d: '잔 술불 간격 20% 짧게', max: 3, f: G => G.F.rabbit.cd *= .8},
   {id: 'rdr', k: 'rabbit', n: '토끼: 기운 덜 닳게', d: '토끼 기운 소모 초당 -0.3', max: 3, f: G => G.D.rabbit -= .3},
   {id: 'rsp', k: 'rabbit', n: '토끼: 더 빠른 발', d: '토끼일 때 이동 +15%', max: 3, f: G => G.up.rs += .15},
   {id: 'tdm', k: 'tiger', n: '호랑이: 더 센 한 방', d: '큰 불 피해 +3', max: 3, f: G => G.F.tiger.dmg += 3},
@@ -15,7 +15,7 @@ J.CARDS = [
   {id: 'bor', k: 'bear', n: '곰: 도는 불 하나 더', d: '몸 둘레 불 +1개', max: 3, f: G => G.up.orb += 1},
   {id: 'kmx', k: 'all', n: '기운 그릇 키우기', d: '기운 최대 +3 (모든 둔갑을 더 오래)', max: 2, f: G => { G.kmax += 3; G.fox.ki += 3; }},
 
-  {id: 'fdm', k: 'all', isNew: true, n: '맨몸: 더 센 여우불', d: '맨몸 여우불 피해 +1', max: 3, f: G => G.F.fox.dmg += 1},
+  {id: 'fdm', k: 'all', isNew: true, n: '맨몸: 더 센 술불', d: '맨몸 술불 피해 +1', max: 3, f: G => G.F.fox.dmg += 1},
   {id: 'fkr', k: 'all', isNew: true, n: '맨몸: 숨 고르기', d: '맨몸일 때 기운이 25% 빨리 참', max: 3, f: G => G.kreg += J.KI.regen * .25},
   {id: 'rrl', k: 'rabbit', isNew: true, n: '토끼 풀이: 빠져나가기', d: `토끼를 풀면 ${J.RELEASE.dash}초 무적으로 빠르게 달림 (${J.RELEASE.hold}초 이상 둔갑했을 때)`, max: 1, f: G => G.rel.rabbit = true},
   {id: 'trl', k: 'tiger', isNew: true, n: '호랑이 풀이: 마지막 한 방', d: `호랑이를 풀면 두 배 피해의 큰 불을 쏨 (${J.RELEASE.hold}초 이상 둔갑했을 때)`, max: 1, f: G => G.rel.tiger = true},

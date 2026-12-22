@@ -15,7 +15,7 @@ function setForm(G, k) {
   f.form = k;
   if (J.blocked(G, f.x, f.y, J.radius(G))) { f.form = old; return false; }
   const held = f.held; f.held = 0;
-  G.fx.push({x: f.x, y: f.y, r: 34, t: .3, c: k ? J.PART[k].col : '#f08a3c'});
+  G.fx.push({x: f.x, y: f.y, r: 34, t: .3, c: k ? J.PART[k].col : '#3d5a80'});
   if (old === 'bear') burst(G);
   if (old && G.rel[old] && held >= R.hold) release(G, old);
   return true;

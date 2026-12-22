@@ -94,9 +94,10 @@ function fox(G) {
     g.fillStyle = '#f5f1ea'; g.strokeStyle = INK; g.lineWidth = 2.5;
     for (const s of [-1, 1]) { g.beginPath(); g.ellipse(f.x + s * R * .55 - f.fx * R * .7, f.y - f.fy * R * .7 + R * .2, 7, 13, Math.atan2(f.fy, f.fx) + 1.57, 0, 7); g.fill(); g.stroke(); }
   }
-  dot(f.x, f.y, R, f.inv > 0 && Math.floor(G.t * 20) % 2 ? '#fff' : '#f08a3c', INK);
+  dot(f.x, f.y, R, f.inv > 0 && Math.floor(G.t * 20) % 2 ? '#fff' : '#3d5a80', INK);
   if (f.form === 'bear') { circle(f.x, f.y, R - 3); g.strokeStyle = '#8b5a3c'; g.lineWidth = 7; g.stroke(); }
-  g.fillStyle = INK; label('여', f.x, f.y + 1, R);
+  dot(f.x, f.y - R - 3, 6, INK);   // 어린 도사의 머리 묶음 (12/22). 도형 단계, 부딪힘 크기는 그대로
+  g.fillStyle = '#fff'; label('도', f.x, f.y + 1, R);
   if (f.form === 'tiger') {
     g.fillStyle = '#f3c43b'; g.strokeStyle = INK; g.lineWidth = 2;
     for (const s of [-1, 0, 1]) {
@@ -137,7 +138,7 @@ function hud(G) {
   label(`레벨 ${G.lv}`, W - 20, 58, 18); g.textAlign = 'center';
   if (G.banner > 0 && G.floor === 1) {
     g.globalAlpha = Math.min(1, G.banner); g.fillStyle = 'rgba(22,32,44,.85)'; g.fillRect(60, 770, W - 120, 100); g.fillStyle = '#fff';
-    label('여우불은 저절로 나간다. 둔갑하면 여우불이 바뀐다', W / 2, 802, 28);
+    label('술불은 저절로 나간다. 둔갑하면 술불이 바뀐다', W / 2, 802, 28);
     label(G.mode.fork ? '1분 버티면 위쪽에 출구 둘이 열린다. 팻말을 보고 고른다' : '1분 버티면 위쪽에 출구가 열린다', W / 2, 842, 22, TEXT); g.globalAlpha = 1;
   }
   G.msg.slice(0, 3).forEach((m, i) => {
