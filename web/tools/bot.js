@@ -17,6 +17,8 @@ for (const still of [true, false]) {
   const w = still ? '멈추면 쏨' : '움직이며 쏨';
   rows.push([`방 · 토끼 켜 둠 · ${w}`, 'rm1', {policy: 'start', start: 0, still}], [`방 · 토끼+닭 · 닭 켜 둠 · ${w}`, 'rm2', {policy: 'start', start: 0, form: 'rooster', still}], [`방 · 토끼+닭 · 바꿔 씀 · ${w}`, 'rm2', {policy: 'swap', start: 0, still}]);
 }
+rows.push(['챕터 1 · 방 열 개 · 토끼 켜 둠', 'c1', {policy: 'start', start: 0, still: true}], ['챕터 1 · 방 열 개 · 맨몸↔토끼 바꿔 씀', 'c1', {policy: 'swap', start: 0, still: true}],
+  ['챕터 1 · 방 열 개 · 토끼 켜 둠 · 강화 날랜 발+꿰뚫는 잔불+버티는 토끼', 'c1', {policy: 'start', start: 0, still: true, perm: ['r1a', 'r2a', 'r3b']}]);
 for (const perm of [['r1a', 'r2a', 'r3b'], ['r1b', 'r2b', 'r3a']])
   rows.push([`방 · 토끼 켜 둠 · 멈추면 쏨 · 강화 ${perm.map(id => J.PERM.rabbit.flatMap(t => t.opts).find(o => o.id === id).n).join('+')}`, 'rm1', {policy: 'start', start: 0, still: true, perm}]);
 if (only) rows = rows.filter(r => r[1].startsWith(only));

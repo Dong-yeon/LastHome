@@ -88,11 +88,17 @@ J.stepEvents = (G, dt) => {
 
 // 방에서는 기둥에 막히면 옆으로 돌아 나간다 (벌판판은 원래대로 두어 비교 시험이 그대로 맞게).
 function chase(G, e, ux, uy, step, r) {
+  if (G.flow && J.MAP.walls.length) {   // 담장이 있는 방: 길찾기 칸을 따라간다
+    const w = J.waypoint(G.flow, e.x, e.y, 2);
+    if (w) { const dx = w.x - e.x, dy = w.y - e.y, l = Math.hypot(dx, dy); if (l > 4) { ux = dx / l; uy = dy / l; } }
+  }
   const x0 = e.x, y0 = e.y;
   move(G, e, ux * step, uy * step, r);
   if (Math.hypot(e.x - x0, e.y - y0) > step * .5) { e.sl = 0; return; }
   if (!e.sl) e.sl = G.rnd() < .5 ? 1 : -1;     // 막히면 한쪽을 골라 그쪽으로 끝까지 돈다
+  const x1 = e.x, y1 = e.y;
   move(G, e, -uy * e.sl * step, ux * e.sl * step, r);
+  if (e.x === x1 && e.y === y1) e.sl = -e.sl;   // 옆으로도 막히면 반대로 돈다
 }
 
 J.stepEnemies = (G, dt) => {
@@ -102,6 +108,7 @@ J.stepEnemies = (G, dt) => {
     e.hit -= dt;
     if (e.st > 0) e.st -= dt;
     else if (e.charm > 0) J.stepCharm(G, e, dt);
+    else if (e.k === 'boss') J.stepBoss(G, e, dt);
     else if (s.shoot && !e.chg && !(e.stun > 0)) J.stepShooter(G, e, dt);
     else if (e.stun > 0) e.stun -= dt;
     else if (e.chg) { e.chg.t -= dt; move(G, e, e.chg.vx * dt, e.chg.vy * dt, s.r); if (e.chg.t <= 0) e.chg = null; }
@@ -113,7 +120,7 @@ J.stepEnemies = (G, dt) => {
     else move(G, e, (f.x - e.x) / d * v * dt, (f.y - e.y) / d * v * dt, s.r);
     move(G, e, e.kb.x * dt, e.kb.y * dt, s.r);
     e.kb.x *= Math.pow(.02, dt); e.kb.y *= Math.pow(.02, dt);
-    if (d < s.r + R && s.dmg > 0 && !(e.charm > 0)) J.hurtFox(G, e);
+    if (d < s.r + R && s.dmg > 0 && !(e.charm > 0) && e.sub !== 'air') J.hurtFox(G, e);   // 공중의 큰 토끼는 닿아도 안 아프다(내려찍기로 친다)
   }
   for (let i = 0; i < G.en.length; i++) for (let k = i + 1; k < G.en.length; k++) {   // 서로 겹치지 않게
     const a = G.en[i], b = G.en[k], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy);

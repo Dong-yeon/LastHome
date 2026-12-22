@@ -24,7 +24,7 @@ function cast(G, s, why) {
     }
     return;
   }
-  const t = G.en.filter(e => !e.dead && e.k !== 'mouse' && dist(e, f) < v.rng && !(e.charm > 0));
+  const t = G.en.filter(e => !e.dead && e.k !== 'mouse' && e.k !== 'boss' && dist(e, f) < v.rng && !(e.charm > 0));
   t.sort(v.strong ? (a, b) => b.max * J.MOB[b.k].dmg - a.max * J.MOB[a.k].dmg : (a, b) => dist(a, f) - dist(b, f));
   for (const e of t.slice(0, v.n + s.n)) { e.charm = v.t * s.size; e.chg = null; G.fx.push({x: e.x, y: e.y, r: 24, t: .4, c: '#9b59d0'}); }
   G.fx.push({x: f.x, y: f.y, r: v.rng, t: .3, c: '#9b59d0'});

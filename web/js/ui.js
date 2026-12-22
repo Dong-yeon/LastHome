@@ -9,8 +9,8 @@ const store = {   // 이 브라우저에만 남는 기록과 소감. 힘은 넘�
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const QS = ['q1', 'q2', 'q3', 'q4', 'q5'];
 let perm = store.get('perm', []), beads = store.get('beads', 0), permView = false;   // 영구 강화 (12/22 사용자 확정, 내용은 제안)
-let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode2', 'rm1'), runs = store.get('runs', []);
-if (!J.MODES[modeId]) modeId = 'rm1';   // 12/22 사용자: 모바일, 멈추면 쏜다 → 방 판이 기본
+let still = store.get('still', true), G, keys = {}, drag = null, paused = false, last = 0, shown = null, shownAt = 0, ended = false, modeId = store.get('mode3', 'c1'), runs = store.get('runs', []);
+if (!J.MODES[modeId]) modeId = 'c1';   // 12/22 사용자: 모바일, 멈추면 쏜다 → 방 판이 기본
 
 // 칸 1~4: 챕터 판은 장착한 둔갑 뒤에 잠긴 칸, 다른 판은 둔갑 셋과 둔갑 씌우기
 const slots = () => J.MODES[modeId].forms ? [0, 1, 2, 3].map(i => J.MODES[modeId].forms[i] || 'locked') : [...J.FORMS, 'spell'];
@@ -73,7 +73,7 @@ function renderPick() {
   box.replaceChildren(el('div', {className: 'big', textContent: c.title}));
   if (c.start) {
     box.append(el('div', {className: 'row modes'}, ...Object.entries(J.MODES).map(([id, m]) => {
-      const b = el('button', {className: 'bt' + (id === modeId ? ' on' : ''), type: 'button', onclick: () => { modeId = id; store.set('mode2', id); start(); }}, el('b', {textContent: m.n}), el('small', {textContent: m.d}));
+      const b = el('button', {className: 'bt' + (id === modeId ? ' on' : ''), type: 'button', onclick: () => { modeId = id; store.set('mode3', id); start(); }}, el('b', {textContent: m.n}), el('small', {textContent: m.d}));
       b.setAttribute('aria-pressed', id === modeId); return b;
     })));
   }

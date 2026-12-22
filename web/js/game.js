@@ -7,7 +7,7 @@ J.say = (G, t) => { G.msg.unshift({t, life: 3.5}); };
 
 J.newGame = (modeId, rnd = Math.random, opt = {}) => {
   const mode = J.MODES[modeId];
-  J.useMap(mode.rooms ? J.ROOMS[0] : J.FIELD);
+  J.useMap(mode.rooms ? J[mode.rooms][0] : J.FIELD);
   const G = {
     modeId, mode, rnd, still: !!(mode.rooms && opt.still), eb: [], wave: 0, waveT: 0, input: {x: 0, y: 0},
     t: 0, total: 0, floor: 1, over: false, win: false, cause: null,
@@ -47,11 +47,12 @@ function leave(G, exit) {
   G.floor++;
   Object.assign(G, {t: 0, en: [], shots: [], warns: [], bar: J.MAP.barHp, barAt: 0, open: false, spawnCd: 2, nextEv: J.EVENT.first,
     evFloor: 0, hardN: 0, low: null, banner: 3, plan: exit.plan || G.plan});
-  if (G.mode.rooms) { J.useMap(J.ROOMS[G.floor - 1]); G.wave = 0; G.waveT = 0; G.eb = []; G.bar = 0; }
-  Object.assign(f, J.MAP.start, {hp: Math.min(f.max, f.hp + heal), store: 0});
+  if (G.mode.rooms) { J.useMap(J[G.mode.rooms][G.floor - 1]); G.wave = 0; G.waveT = 0; G.eb = []; G.bar = 0; G.boss = null; G.flow = null; G.flowT = 0; }
+  const rest = G.mode.rooms && J.MAP.rest || 0;
+  Object.assign(f, J.MAP.start, {hp: Math.min(f.max, f.hp + heal + rest), store: 0});
   planExits(G);
   if (exit.path) G.paths.push(exit.path);
-  J.say(G, G.mode.rooms ? `${G.floor}번째 방: ${J.ROOMS[G.floor - 1].n}` : `${G.floor}구간. 적이 더 단단해졌다.${heal ? ` 체력 ${heal} 회복.` : ''}`);
+  J.say(G, G.mode.rooms ? `${G.floor}번째 방: ${J.MAP.n}` : `${G.floor}구간. 적이 더 단단해졌다.${heal ? ` 체력 ${heal} 회복.` : ''}`);
   if (exit.path === 'hard') J.offer(G, '험한 길의 몫! 카드 한 장 더');
 }
 

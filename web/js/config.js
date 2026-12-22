@@ -28,6 +28,23 @@ J.ROOMS = [
   room([P(200, 380), P(520, 380), P(200, 640), P(520, 640)], [[['spit', 4], ['ghost', 4], ['rab', 2]], [['shell', 3], ['spit', 3], ['rab', 4]]], '기둥 방 (가시뿜이 많음)'),
   room([P(360, 520)], [[['blob', 10], ['shell', 2]], [['blob', 8], ['spit', 3], ['tig', 2]], [['rab', 7], ['shell', 3], ['spit', 2]]], '떼 방 (물결 셋)'),
 ];
+// 챕터 1 (12/22 사용자 "챕터 1까지 완성해볼까". 방 수·방 내용·쉼터·우두머리는 전부 제안, 수치 시험값)
+// 방 10개: 앞 넷으로 적을 하나씩 익히고, 5번째는 쉼터(체력 2 회복), 뒤 넷은 섞어서, 10번째는 우두머리 '큰 토끼'.
+const H2 = (y, gap) => [{x: 0, y: y - 20, w: gap - 70, h: 40}, {x: gap + 70, y: y - 20, w: 720 - gap - 70, h: 40}];   // 가로 담, gap 자리에 140 틈
+J.CH1 = [
+  room([], [[['blob', 6]], [['ghost', 4], ['blob', 4]]], '들머리'),
+  room([P(200, 380), P(520, 380), P(200, 640), P(520, 640)], [[['spit', 3], ['blob', 3]], [['spit', 2], ['shell', 2], ['ghost', 3]]], '기둥 방 (가시뿜이)'),
+  room([...H2(420, 160), ...H2(640, 560)], [[['blob', 6], ['rab', 2]], [['rab', 4], ['spit', 2]]], '담장 길 (토끼)'),
+  room([P(360, 500)], [[['blob', 10]], [['blob', 8], ['shell', 2]], [['ghost', 6], ['rab', 3]]], '떼 방'),
+  {...room([], [], '쉼터 (체력 2 회복)'), rest: 2},
+  room([P(140, 300), P(580, 300), P(360, 440), P(140, 600), P(580, 600)], [[['spit', 4], ['blob', 4]], [['spit', 3], ['shell', 3], ['rab', 3]]], '가시뿜이 마당'),
+  room([], [[['tig', 2], ['blob', 6]], [['tig', 2], ['rab', 4], ['ghost', 3]]], '호랑이 방'),
+  room([...H2(520, 360)], [[['shell', 4], ['ghost', 4]], [['shell', 3], ['spit', 3], ['rab', 3]]], '단단이 방'),
+  room([P(240, 520), P(480, 520)], [[['blob', 8], ['rab', 3]], [['spit', 3], ['tig', 2], ['blob', 4]], [['rab', 6], ['shell', 3], ['tig', 1]]], '마지막 물결 방'),
+  {...room([], [[['boss', 1]]], '우두머리: 큰 토끼'), boss: true},
+];
+// 우두머리 큰 토끼 (제안): 큰 공격은 모두 예고한다. 뛰기 셋(붉은 원이 떨어질 자리) → 가시 둘레 쏘기(주황 고리) → 작은 토끼 부르기를 되풀이.
+J.BOSS = {hop: {n: 3, wind: 1, air: .35, r: 80, rest: .6}, ring: {wind: .8, n: 12, twice: .45, sp: 210}, call: {n: 3, max: 4}, rage: .5, rageSpeed: 1.35};
 J.WAVE_MAX = 12;
 
 J.CLEAR = 60;            // 버티는 시간(초)
@@ -44,7 +61,7 @@ J.FIRE = {
 };
 J.SPELL = {cost: 4, cd: 6, rng: 280, n: 3, name: '둔갑 씌우기'};
 J.XP_NEED = [0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150];
-J.XP = {spit: 2, blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
+J.XP = {boss: 20, spit: 2, blob: 1, shell: 2, ghost: 1, rab: 1, tig: 3, run: 1};
 
 J.PART = {
   rabbit: {n: '토끼 뒷다리', t: '스피드', col: '#f5f1ea', fire: '잔 술불 빠른 연사', d: '빠른 발, 잔 술불 연사, 빠르게 빠져나가기'},
@@ -61,6 +78,9 @@ J.MOB = {
   shell: {n: '단단이', hp: 8, sp: 42, r: 18, col: '#7d8590', dmg: 1},
   ghost: {n: '흐릿이', hp: 2, sp: 115, r: 17, col: '#9ec5e8', dmg: 1},
   rab: {n: '토끼', hp: 2, sp: 150, r: 13, col: '#f5f1ea', dmg: 1, c: '토'},
+  boss: {n: '큰 토끼', hp: 110, sp: 0, r: 36, col: '#f5f1ea', dmg: 1, c: '큰'},   // 챕터 1 우두머리 (제안). 몸에 닿으면 1
+  bossLand: {n: '큰 토끼 내려찍기', hp: 0, sp: 0, r: 0, dmg: 2},
+  bossShot: {n: '큰 토끼 가시', hp: 0, sp: 0, r: 0, dmg: 1},
   tig: {n: '호랑이', hp: 6, sp: 95, r: 21, col: '#f3c43b', dmg: 2, c: '호'},
 };
 
@@ -77,8 +97,9 @@ J.EV_NAME = {line: '돌진', ring: '에워쌈', both: '겹침'};
 J.MODES = {
   // 챕터 1 (12/22 사용자): 장착 칸 넷 중 토끼 칸만 열림, 토끼만으로 다 깰 수 있어야 한다. 도술 없음.
   // 다른 둔갑은 판 안 레벨업으로도 열리지 않는다. 언제 여는지는 설계 중
-  rm1: {n: '방 깨기 · 토끼', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
-  rm2: {n: '방 깨기 · 토끼+닭', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true, spells: ['rain', 'charm'], rooms: true},
+  c1: {n: '챕터 1 · 방 열 개', d: '토끼만 · 우두머리 (제안)', floors: 10, hpUp: .1, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: 'CH1'},
+  rm1: {n: '방 깨기 · 토끼', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit'], noSpell: true, spells: ['rain', 'charm'], rooms: 'ROOMS'},
+  rm2: {n: '방 깨기 · 토끼+닭', d: '방 셋 (제안)', floors: 3, hpUp: .45, rateUp: 0, newCards: true, forms: ['rabbit', 'rooster'], noSpell: true, spells: ['rain', 'charm'], rooms: 'ROOMS'},
   ch1: {n: '챕터 1', d: '토끼만 장착', floors: 3, hpUp: .4, rateUp: .15, newCards: true, forms: ['rabbit'], noSpell: true,
     spells: ['rain', 'charm'], mix: 'field', events: ['ring'], rabWarn: true},
   // 챕터 2 (제안 12/22): 닭과 해금 순서는 설계서 v1의 제안. 닭 도술은 미정이라 도술은 챕터 1과 같다

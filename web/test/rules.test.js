@@ -75,3 +75,12 @@ test('구슬: 방 판에서 깬 방마다 1, 끝까지 가면 2 더. 다른 판�
   G.win = true; assert.equal(J.permGain(G), 5);
   const H = J.newGame('ch1', seeded(5)); H.floor = 3; assert.equal(J.permGain(H), 0);
 });
+test('챕터 1: 방 열 개, 5번째 쉼터는 적 없이 문이 열리고, 큰 토끼는 뛰기 전에 떨어질 자리를 보인다', () => {
+  assert.equal(J.CH1.length, J.MODES.c1.floors);
+  const G = J.newGame('c1', seeded(3)); J.choose(G, 0);
+  J.useMap(J.CH1[4]); G.floor = 5; G.wave = 0; G.en = []; J.step(G, 1 / 60); assert(G.open, '쉼터는 바로 열림');
+  J.useMap(J.CH1[9]); Object.assign(G, {floor: 10, wave: 0, waveT: 0, en: [], open: false}); G.fox.inv = 99;
+  let marked = false, landed = false;
+  for (let i = 0; i < 60 * 8 && !landed; i++) { J.step(G, 1 / 60); const b = G.boss; if (b && b.sub === 'wind' && b.mark) marked = true; if (b && b.n > 0) landed = true; }
+  assert(G.boss && marked && landed, '예고 뒤 내려찍기');
+});
